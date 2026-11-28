@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.forms import IntegerField, Textarea
+from django.forms import IntegerField, NumberInput, Textarea, TextInput
 from django.test import SimpleTestCase
 
 from . import FormFieldAssertionsMixin
@@ -163,6 +163,20 @@ class IntegerFieldTest(FormFieldAssertionsMixin, SimpleTestCase):
             f.clean("1.5")
         with self.assertRaisesMessage(ValidationError, "'Enter a whole number.'"):
             f.clean("…")
+
+    def test_localized_widget_override(self):
+        self.assertIsInstance(
+            IntegerField(localize=True, widget=None).widget, TextInput
+        )
+        self.assertIsInstance(
+            IntegerField(localize=True, widget=NumberInput).widget, NumberInput
+        )
+
+    def test_number_widget_attrs_are_strings(self):
+        field = IntegerField(min_value=0, max_value=10, step_size=2)
+        self.assertEqual(
+            field.widget_attrs(NumberInput()), {"min": "0", "max": "10", "step": "2"}
+        )
 
     def test_integerfield_big_num(self):
         f = IntegerField()

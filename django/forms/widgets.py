@@ -63,6 +63,7 @@ MEDIA_TYPES = ("css", "js")
 class MediaOrderConflictWarning(RuntimeWarning):
     pass
 
+
 @html_safe
 class MediaAsset:
     element_template: str = "{path}"
@@ -135,10 +136,14 @@ class Stylesheet(MediaAsset):
     def __init__(self, href: str, **attributes: Any) -> None:
         super().__init__(path=href, rel="stylesheet", **attributes)
 
+
 @html_safe
 class Media:
     def __init__(
-        self, media: Any = None, css: Optional[Dict[str, List[Any]]] = None, js: Optional[List[Any]] = None
+        self,
+        media: Any = None,
+        css: Optional[Dict[str, List[Any]]] = None,
+        js: Optional[List[Any]] = None,
     ) -> None:
         if media is not None:
             css = getattr(media, "css", {})
@@ -313,14 +318,15 @@ class MediaDefiningClass(type):
 
         return new_class
 
+
 class Widget(metaclass=MediaDefiningClass):
     needs_multipart_form = False  # Determines does this widget need multipart form
     is_localized = False
     is_required = False
     supports_microseconds = True
     use_fieldset = False
-    input_type: Optional[str] = None
-    template_name: str = ""
+    input_type: Optional[str]
+    template_name: Optional[str]
 
     def __init__(self, attrs: Optional[Dict[str, Any]] = None) -> None:
         self.attrs = {} if attrs is None else attrs.copy()
@@ -335,7 +341,9 @@ class Widget(metaclass=MediaDefiningClass):
     def is_hidden(self) -> bool:
         return self.input_type == "hidden" if hasattr(self, "input_type") else False
 
-    def subwidgets(self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None) -> Iterator[Any]:
+    def subwidgets(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None
+    ) -> Iterator[Any]:
         context = self.get_context(name, value, attrs)
         yield context["widget"]
 
@@ -356,7 +364,9 @@ class Widget(metaclass=MediaDefiningClass):
             return formats.localize_input(value)
         return str(value)
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         return {
             "widget": {
                 "name": name,
@@ -368,17 +378,27 @@ class Widget(metaclass=MediaDefiningClass):
             },
         }
 
-    def render(self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None, renderer: Any = None) -> str:
+    def render(
+        self,
+        name: str,
+        value: Any,
+        attrs: Optional[Dict[str, Any]] = None,
+        renderer: Any = None,
+    ) -> str:
         """Render the widget as an HTML string."""
         context = self.get_context(name, value, attrs)
         return self._render(self.template_name, context, renderer)
 
-    def _render(self, template_name: str, context: Dict[str, Any], renderer: Any = None) -> str:
+    def _render(
+        self, template_name: str, context: Dict[str, Any], renderer: Any = None
+    ) -> str:
         if renderer is None:
             renderer = get_default_renderer()
         return mark_safe(renderer.render(template_name, context))
 
-    def build_attrs(self, base_attrs: Dict[str, Any], extra_attrs: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def build_attrs(
+        self, base_attrs: Dict[str, Any], extra_attrs: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Build an attribute dictionary."""
         return {**base_attrs, **(extra_attrs or {})}
 
@@ -402,6 +422,7 @@ class Widget(metaclass=MediaDefiningClass):
     def use_required_attribute(self, initial: Any) -> bool:
         return not self.is_hidden
 
+
 class Input(Widget):
     """
     Base class for all <input> widgets.
@@ -416,7 +437,9 @@ class Input(Widget):
             self.input_type = attrs.pop("type", self.input_type)
         super().__init__(attrs)
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         context = super().get_context(name, value, attrs)
         context["widget"]["type"] = self.input_type
         return context
@@ -461,11 +484,15 @@ class PasswordInput(Input):
     input_type = "password"
     template_name = "django/forms/widgets/password.html"
 
-    def __init__(self, attrs: Optional[Dict[str, Any]] = None, render_value: bool = False) -> None:
+    def __init__(
+        self, attrs: Optional[Dict[str, Any]] = None, render_value: bool = False
+    ) -> None:
         super().__init__(attrs)
         self.render_value = render_value
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         if not self.render_value:
             value = None
         return super().get_context(name, value, attrs)
@@ -475,6 +502,7 @@ class HiddenInput(Input):
     input_type = "hidden"
     template_name = "django/forms/widgets/hidden.html"
 
+
 class MultipleHiddenInput(HiddenInput):
     """
     Handle <input type="hidden"> for fields that have a list
@@ -483,7 +511,9 @@ class MultipleHiddenInput(HiddenInput):
 
     template_name = "django/forms/widgets/multiple_hidden.html"
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         context = super().get_context(name, value, attrs)
         final_attrs = context["widget"]["attrs"]
         id_ = context["widget"]["attrs"].get("id")
@@ -592,7 +622,9 @@ class ClearableFileInput(FileInput):
         if self.is_initial(value):
             return value
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         context = super().get_context(name, value, attrs)
         checkbox_name = self.clear_checkbox_name(name)
         checkbox_id = self.clear_checkbox_id(checkbox_name)
@@ -643,11 +675,14 @@ class Textarea(Widget):
             default_attrs.update(attrs)
         super().__init__(default_attrs)
 
+
 class DateTimeBaseInput(TextInput):
     format_key = ""
     supports_microseconds = False
 
-    def __init__(self, attrs: Optional[Dict[str, Any]] = None, format: Optional[str] = None) -> None:
+    def __init__(
+        self, attrs: Optional[Dict[str, Any]] = None, format: Optional[str] = None
+    ) -> None:
         super().__init__(attrs)
         self.format = format or None
 
@@ -681,7 +716,9 @@ class CheckboxInput(Input):
     input_type = "checkbox"
     template_name = "django/forms/widgets/checkbox.html"
 
-    def __init__(self, attrs: Optional[Dict[str, Any]] = None, check_test: Any = None) -> None:
+    def __init__(
+        self, attrs: Optional[Dict[str, Any]] = None, check_test: Any = None
+    ) -> None:
         super().__init__(attrs)
         # check_test is a callable that takes a value and returns True
         # if the checkbox should be checked for that value.
@@ -693,7 +730,9 @@ class CheckboxInput(Input):
             return None
         return str(value)
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         if self.check_test(value):
             attrs = {**(attrs or {}), "checked": True}
         return super().get_context(name, value, attrs)
@@ -715,16 +754,19 @@ class CheckboxInput(Input):
         # never known if the value is actually omitted.
         return False
 
+
 class ChoiceWidget(Widget):
     allow_multiple_selected = False
     input_type: Optional[str] = None
-    template_name: str = ""
-    option_template_name: str = ""
+    template_name: Optional[str] = None
+    option_template_name: Optional[str] = None
     add_id_index = True
     checked_attribute = {"checked": True}
     option_inherits_attrs = True
 
-    def __init__(self, attrs: Optional[Dict[str, Any]] = None, choices: Iterable = ()) -> None:
+    def __init__(
+        self, attrs: Optional[Dict[str, Any]] = None, choices: Iterable = ()
+    ) -> None:
         super().__init__(attrs)
         self.choices = choices
 
@@ -735,7 +777,9 @@ class ChoiceWidget(Widget):
         memo[id(self)] = obj
         return obj
 
-    def subwidgets(self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None) -> Iterator[Any]:
+    def subwidgets(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None
+    ) -> Iterator[Any]:
         """
         Yield all "subwidgets" of this widget. Used to enable iterating
         options from a BoundField for choice widgets.
@@ -743,12 +787,16 @@ class ChoiceWidget(Widget):
         value = self.format_value(value)
         yield from self.options(name, value, attrs)
 
-    def options(self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None) -> Iterator[Any]:
+    def options(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None
+    ) -> Iterator[Any]:
         """Yield a flat list of options for this widget."""
         for group in self.optgroups(name, value, attrs):
             yield from group[1]
 
-    def optgroups(self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None) -> List[Any]:
+    def optgroups(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]] = None
+    ) -> List[Any]:
         """Return a list of optgroups for this widget."""
         groups = []
         has_selected = False
@@ -789,7 +837,14 @@ class ChoiceWidget(Widget):
         return groups
 
     def create_option(
-        self, name: str, value: Any, label: Any, selected: bool, index: int, subindex: Optional[int] = None, attrs: Optional[Dict[str, Any]] = None
+        self,
+        name: str,
+        value: Any,
+        label: Any,
+        selected: bool,
+        index: int,
+        subindex: Optional[int] = None,
+        attrs: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         index_str = str(index) if subindex is None else "%s_%s" % (index, subindex)
         option_attrs = (
@@ -811,7 +866,9 @@ class ChoiceWidget(Widget):
             "wrap_label": True,
         }
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         context = super().get_context(name, value, attrs)
         context["widget"]["optgroups"] = self.optgroups(
             name, context["widget"]["value"], attrs
@@ -861,7 +918,9 @@ class Select(ChoiceWidget):
     checked_attribute = {"selected": True}
     option_inherits_attrs = False
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         context = super().get_context(name, value, attrs)
         if self.allow_multiple_selected:
             context["widget"]["attrs"]["multiple"] = True
@@ -948,6 +1007,7 @@ class SelectMultiple(Select):
         # never known if the value is actually omitted.
         return False
 
+
 class RadioSelect(ChoiceWidget):
     input_type = "radio"
     template_name = "django/forms/widgets/radio.html"
@@ -1009,7 +1069,9 @@ class MultiWidget(Widget):
     def is_hidden(self) -> bool:
         return all(w.is_hidden for w in self.widgets)
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         context = super().get_context(name, value, attrs)
         if self.is_localized:
             for widget in self.widgets:
@@ -1143,6 +1205,7 @@ class SplitHiddenDateTimeWidget(SplitDateTimeWidget):
         for widget in self.widgets:
             widget.input_type = "hidden"
 
+
 class SelectDateWidget(Widget):
     """
     A widget that splits date input into three <select> boxes.
@@ -1199,7 +1262,9 @@ class SelectDateWidget(Widget):
             self.month_none_value = self.none_value
             self.day_none_value = self.none_value
 
-    def get_context(self, name: str, value: Any, attrs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def get_context(
+        self, name: str, value: Any, attrs: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         context = super().get_context(name, value, attrs)
         date_context = {}
         year_choices = [(i, str(i)) for i in self.years]

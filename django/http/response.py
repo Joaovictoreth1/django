@@ -11,8 +11,19 @@ from contextlib import aclosing
 from email.header import Header
 from http.client import responses
 from typing import (
-    Any, AsyncIterable, AsyncIterator, Callable, Dict, Iterable,
-    Iterator, List, Mapping, Optional, Tuple, Type, Union
+    Any,
+    AsyncIterable,
+    AsyncIterator,
+    Callable,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Tuple,
+    Type,
+    Union,
 )
 from urllib.parse import urlsplit
 
@@ -42,8 +53,11 @@ _charset_from_content_type_re = _lazy_re_compile(
 )
 _control_chars_re = _lazy_re_compile(r"[\x00-\x1f\x7f-\x9f]")
 
+
 class ResponseHeaders(CaseInsensitiveMapping):
-    def __init__(self, data: Optional[Union[Mapping[str, str], Iterable[Tuple[str, str]]]] = None) -> None:
+    def __init__(
+        self, data: Optional[Union[Mapping[str, str], Iterable[Tuple[str, str]]]] = None
+    ) -> None:
         """
         Populate the initial data using __setitem__ to ensure values are
         correctly encoded.
@@ -53,7 +67,9 @@ class ResponseHeaders(CaseInsensitiveMapping):
             for header, value in self._unpack_items(data):
                 self[header] = value
 
-    def _convert_to_charset(self, value: Any, charset: str, mime_encode: bool = False) -> str:
+    def _convert_to_charset(
+        self, value: Any, charset: str, mime_encode: bool = False
+    ) -> str:
         """
         Convert headers key/value to ascii/latin-1 native strings.
         `charset` must be 'ascii' or 'latin-1'. If `mime_encode` is True and
@@ -107,8 +123,10 @@ class ResponseHeaders(CaseInsensitiveMapping):
         if key not in self:
             self[key] = value
 
+
 class BadHeaderError(ValueError):
     pass
+
 
 class HttpResponseBase:
     """
@@ -297,14 +315,20 @@ class HttpResponseBase:
         """Set a header unless it has already been set."""
         self.headers.setdefault(key, value)
 
-    def set_signed_cookie(self, key: str, value: str, salt: str = "", **kwargs: Any) -> None:
+    def set_signed_cookie(
+        self, key: str, value: str, salt: str = "", **kwargs: Any
+    ) -> None:
         value = signing.get_cookie_signer(
             salt=signing._cookie_signer_salt(key, salt)
         ).sign(value)
         return self.set_cookie(key, value, **kwargs)
 
     def delete_cookie(
-        self, key: str, path: str = "/", domain: Optional[str] = None, samesite: Optional[str] = None
+        self,
+        key: str,
+        path: str = "/",
+        domain: Optional[str] = None,
+        samesite: Optional[str] = None,
     ) -> None:
         # Browsers can ignore the Set-Cookie header if the cookie doesn't use
         # the secure flag and:
@@ -373,6 +397,7 @@ class HttpResponseBase:
 
     def writelines(self, lines: Iterable[Any]) -> None:
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
+
 
 class HttpResponse(HttpResponseBase):
     """
@@ -447,6 +472,7 @@ class HttpResponse(HttpResponseBase):
         for line in lines:
             self.write(line)
 
+
 class StreamingHttpResponse(HttpResponseBase):
     """
     A streaming HTTP response class with an iterator as content.
@@ -458,7 +484,12 @@ class StreamingHttpResponse(HttpResponseBase):
 
     streaming: bool = True
 
-    def __init__(self, streaming_content: Union[Iterable[Any], AsyncIterable[Any]] = (), *args: Any, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        streaming_content: Union[Iterable[Any], AsyncIterable[Any]] = (),
+        *args: Any,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(*args, **kwargs)
         # `streaming_content` should be an iterable of bytestrings.
         # See the `streaming_content` property methods.
@@ -501,23 +532,27 @@ class StreamingHttpResponse(HttpResponseBase):
             return map(self.make_bytes, self._iterator)
 
     @streaming_content.setter
-    def streaming_content(self, value: Union[Iterable[Any], AsyncIterable[Any]]) -> None:
+    def streaming_content(
+        self, value: Union[Iterable[Any], AsyncIterable[Any]]
+    ) -> None:
         self._set_streaming_content(value)
 
-    def _set_streaming_content(self, value: Union[Iterable[Any], AsyncIterable[Any]]) -> None:
+    def _set_streaming_content(
+        self, value: Union[Iterable[Any], AsyncIterable[Any]]
+    ) -> None:
         # Ensure we can never iterate on "value" more than once.
         try:
-            self._iterator = iter(value) # type: ignore
+            self._iterator = iter(value)  # type: ignore
             self.is_async = False
         except TypeError:
-            self._iterator = aiter(value) # type: ignore
+            self._iterator = aiter(value)  # type: ignore
             self.is_async = True
         if hasattr(value, "close"):
             self._resource_closers.append(value.close)
 
     def __iter__(self) -> Iterator[bytes]:
         try:
-            return iter(self.streaming_content) # type: ignore
+            return iter(self.streaming_content)  # type: ignore
         except TypeError:
             warnings.warn(
                 "StreamingHttpResponse must consume asynchronous iterators in order to "
@@ -534,11 +569,13 @@ class StreamingHttpResponse(HttpResponseBase):
                         as_list.append(chunk)
                 return as_list
 
-            return map(self.make_bytes, iter(async_to_sync(to_list)(self._iterator))) # type: ignore
+            chunks = async_to_sync(to_list)(self._iterator)  # type: ignore
+            return map(self.make_bytes, iter(chunks))
 
     async def __aiter__(self) -> AsyncIterator[bytes]:
         try:
-            async with aclosing(aiter(self.streaming_content)) as content: # type: ignore
+            streaming_content = aiter(self.streaming_content)  # type: ignore
+            async with aclosing(streaming_content) as content:
                 async for part in content:
                     yield part
         except TypeError:
@@ -554,9 +591,9 @@ class StreamingHttpResponse(HttpResponseBase):
                 yield part
 
     def getvalue(self) -> bytes:
-        # Assuming the content hasn't been iterated yet and is safe to be consumed.
-        # It's an anti-pattern to consume streaming content all at once but provided for tests.
-        return b"".join(self)
+        if self.is_async:
+            return b"".join(self)
+        return b"".join(self.streaming_content)
 
 
 class FileResponse(StreamingHttpResponse):
@@ -566,7 +603,9 @@ class FileResponse(StreamingHttpResponse):
 
     block_size: int = 4096
 
-    def __init__(self, *args: Any, as_attachment: bool = False, filename: str = "", **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, as_attachment: bool = False, filename: str = "", **kwargs: Any
+    ) -> None:
         self.as_attachment = as_attachment
         self.filename = filename
         self._no_explicit_content_type = (
@@ -611,9 +650,9 @@ class FileResponse(StreamingHttpResponse):
                     os.path.getsize(filename) - filelike.tell()
                 )
         elif seekable:
-            self.headers["Content-Length"] = str(sum(
-                iter(lambda: len(filelike.read(self.block_size)), 0)
-            ))
+            self.headers["Content-Length"] = str(
+                sum(iter(lambda: len(filelike.read(self.block_size)), 0))
+            )
             filelike.seek(-int(self.headers["Content-Length"]), io.SEEK_END)
 
         filename = os.path.basename(self.filename or filename)
@@ -639,6 +678,7 @@ class FileResponse(StreamingHttpResponse):
             self.as_attachment, filename
         ):
             self.headers["Content-Disposition"] = content_disposition
+
 
 class HttpResponseRedirectBase(HttpResponse):
     allowed_schemes: List[str] = ["http", "https", "ftp"]
@@ -681,13 +721,16 @@ class HttpResponseRedirectBase(HttpResponse):
             }
         )
 
+
 class HttpResponseRedirect(HttpResponseRedirectBase):
     status_code = 302
     status_code_preserve_request = 307
 
+
 class HttpResponsePermanentRedirect(HttpResponseRedirectBase):
     status_code = 301
     status_code_preserve_request = 308
+
 
 class HttpResponseNotModified(HttpResponse):
     status_code = 304
@@ -696,7 +739,7 @@ class HttpResponseNotModified(HttpResponse):
         super().__init__(*args, **kwargs)
         del self["content-type"]
 
-    @HttpResponse.content.setter # type: ignore
+    @HttpResponse.content.setter  # type: ignore
     def content(self, value: Any) -> None:
         if value:
             raise AttributeError(
@@ -704,19 +747,25 @@ class HttpResponseNotModified(HttpResponse):
             )
         self._container = []
 
+
 class HttpResponseBadRequest(HttpResponse):
     status_code = 400
+
 
 class HttpResponseNotFound(HttpResponse):
     status_code = 404
 
+
 class HttpResponseForbidden(HttpResponse):
     status_code = 403
+
 
 class HttpResponseNotAllowed(HttpResponse):
     status_code = 405
 
-    def __init__(self, permitted_methods: Iterable[str], *args: Any, **kwargs: Any) -> None:
+    def __init__(
+        self, permitted_methods: Iterable[str], *args: Any, **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
         self["Allow"] = ", ".join(permitted_methods)
 
@@ -728,14 +777,18 @@ class HttpResponseNotAllowed(HttpResponse):
             "methods": self["Allow"],
         }
 
+
 class HttpResponseGone(HttpResponse):
     status_code = 410
+
 
 class HttpResponseServerError(HttpResponse):
     status_code = 500
 
+
 class Http404(Exception):
     pass
+
 
 class JsonResponse(HttpResponse):
     """

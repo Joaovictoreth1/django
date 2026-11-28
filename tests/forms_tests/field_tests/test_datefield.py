@@ -12,6 +12,11 @@ class GetDate(Form):
 
 
 class DateFieldTest(SimpleTestCase):
+    def test_invalid_non_string(self):
+        with self.assertRaises(ValidationError) as cm:
+            DateField().clean(123)
+        self.assertEqual(cm.exception.code, "invalid")
+
     def test_form_field(self):
         a = GetDate({"mydate_month": "4", "mydate_day": "1", "mydate_year": "2008"})
         self.assertTrue(a.is_valid())

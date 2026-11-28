@@ -187,6 +187,22 @@ class FormsFormsetTestCase(SimpleTestCase):
         self.assertTrue(hasattr(formset.empty_form, "custom_kwarg"))
         self.assertEqual(formset.empty_form.custom_kwarg, 1)
 
+    def test_formset_subclass_defaults_without_factory(self):
+        class ChoiceFormSet(BaseFormSet):
+            form = Choice
+
+        self.assertEqual(len(ChoiceFormSet()), 1)
+        formset = ChoiceFormSet(
+            {
+                "form-TOTAL_FORMS": "1",
+                "form-INITIAL_FORMS": "0",
+                "form-0-choice": "Calexico",
+                "form-0-votes": "3",
+            }
+        )
+        self.assertTrue(formset.is_valid())
+        self.assertEqual(formset.cleaned_data, [{"choice": "Calexico", "votes": 3}])
+
     def test_empty_permitted_ignored_empty_form(self):
         formset = ArticleFormSet(form_kwargs={"empty_permitted": False})
         self.assertIs(formset.empty_form.empty_permitted, True)

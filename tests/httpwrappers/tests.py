@@ -841,6 +841,27 @@ class StreamingHttpResponseTests(SimpleTestCase):
         with self.assertWarnsMessage(Warning, msg):
             self.assertEqual(list(r), [b"hello", b"world"])
 
+    def test_getvalue_with_async_iterator(self):
+        async def chunks():
+            yield b"hello"
+            yield "world"
+
+        response = StreamingHttpResponse(chunks())
+        msg = (
+            "StreamingHttpResponse must consume asynchronous iterators in order to "
+            "serve them synchronously. Use a synchronous iterator instead."
+        )
+        with self.assertWarnsMessage(Warning, msg):
+            self.assertEqual(response.getvalue(), b"helloworld")
+
+    def test_getvalue_with_overridden_sync_iterator(self):
+        class CustomResponse(StreamingHttpResponse):
+            def __iter__(self):
+                yield b"custom"
+
+        response = CustomResponse(iter([b"original"]))
+        self.assertEqual(response.getvalue(), b"original")
+
     async def test_sync_streaming_response_warning(self):
         r = StreamingHttpResponse(iter(["hello", "world"]))
 

@@ -1,4 +1,4 @@
-from typing import Any, Callable, Dict, Iterable, List, Optional, Type, Union
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Type, Union
 
 from django.core.exceptions import ValidationError
 from django.forms.fields import BooleanField, IntegerField
@@ -79,18 +79,18 @@ class BaseFormSet(RenderableFormMixin):
     template_name_p: str = "django/forms/formsets/p.html"
     template_name_table: str = "django/forms/formsets/table.html"
     template_name_ul: str = "django/forms/formsets/ul.html"
-    
-    # These will be set by formset_factory
+
     form: Type[Form]
-    extra: int
-    can_order: bool
-    can_delete: bool
-    can_delete_extra: bool
-    min_num: int
-    max_num: int
-    absolute_max: int
-    validate_min: bool
-    validate_max: bool
+    renderer = None
+    extra: int = 1
+    can_order: bool = False
+    can_delete: bool = False
+    can_delete_extra: bool = False
+    min_num: int = DEFAULT_MIN_NUM
+    max_num: int = DEFAULT_MAX_NUM
+    absolute_max: int = 2 * DEFAULT_MAX_NUM
+    validate_min: bool = False
+    validate_max: bool = False
 
     def __init__(
         self,
@@ -113,9 +113,8 @@ class BaseFormSet(RenderableFormMixin):
         self.error_class = error_class
         self._errors: Optional[List[ErrorList]] = None
         self._non_form_errors: Optional[ErrorList] = None
-        
-        # Renderer configuration
-        self.form_renderer = getattr(self, 'renderer', None)
+
+        self.form_renderer = self.renderer
         self.renderer = self.form_renderer or get_default_renderer()
 
         messages = {}
@@ -125,7 +124,7 @@ class BaseFormSet(RenderableFormMixin):
             messages.update(error_messages)
         self.error_messages = messages
 
-    def __iter__(self) -> Iterable[Form]:
+    def __iter__(self) -> Iterator[Form]:
         """Yield the forms in the order they should be rendered."""
         return iter(self.forms)
 
@@ -177,8 +176,8 @@ class BaseFormSet(RenderableFormMixin):
                 initial={
                     TOTAL_FORM_COUNT: self.total_form_count(),
                     INITIAL_FORM_COUNT: self.initial_form_count(),
-                    MIN_NUM_FORM_COUNT: getattr(self, 'min_num', 0),
-                    MAX_NUM_FORM_COUNT: getattr(self, 'max_num', 1000),
+                    MIN_NUM_FORM_COUNT: self.min_num,
+                    MAX_NUM_FORM_COUNT: self.max_num,
                 },
                 renderer=self.renderer,
             )
@@ -191,23 +190,18 @@ class BaseFormSet(RenderableFormMixin):
             # count in the data; this is DoS protection to prevent clients
             # from forcing the server to instantiate arbitrary numbers of
             # forms
-            absolute_max = getattr(self, 'absolute_max', 2000)
             return min(
-                self.management_form.cleaned_data[TOTAL_FORM_COUNT], absolute_max
+                self.management_form.cleaned_data[TOTAL_FORM_COUNT], self.absolute_max
             )
         else:
             initial_forms = self.initial_form_count()
-            min_num = getattr(self, 'min_num', 0)
-            max_num = getattr(self, 'max_num', 1000)
-            extra = getattr(self, 'extra', 1)
-            
-            total_forms = max(initial_forms, min_num) + extra
+            total_forms = max(initial_forms, self.min_num) + self.extra
             # Allow all existing related objects/inlines to be displayed,
             # but don't allow extra beyond max_num.
-            if initial_forms > max_num >= 0:
+            if initial_forms > self.max_num >= 0:
                 total_forms = initial_forms
-            elif total_forms > max_num >= 0:
-                total_forms = max_num
+            elif total_forms > self.max_num >= 0:
+                total_forms = self.max_num
         return total_forms
 
     def initial_form_count(self) -> int:
@@ -259,7 +253,7 @@ class BaseFormSet(RenderableFormMixin):
                 pass
         # Allow extra forms to be empty, unless they're part of
         # the minimum forms.
-        if i >= self.initial_form_count() and i >= getattr(self, 'min_num', 0):
+        if i >= self.initial_form_count() and i >= self.min_num:
             defaults["empty_permitted"] = True
         defaults.update(kwargs)
         form = self.form(**defaults)
@@ -304,7 +298,7 @@ class BaseFormSet(RenderableFormMixin):
     @property
     def deleted_forms(self) -> List[Form]:
         """Return a list of forms that have been marked for deletion."""
-        if not self.is_valid() or not getattr(self, 'can_delete', False):
+        if not self.is_valid() or not self.can_delete:
             return []
         # construct _deleted_form_indexes which is just a list of form indexes
         # that have had their deletion widget set to True
@@ -324,7 +318,7 @@ class BaseFormSet(RenderableFormMixin):
         Return a list of form in the order specified by the incoming data.
         Raise an AttributeError if ordering is not allowed.
         """
-        if not self.is_valid() or not getattr(self, 'can_order', False):
+        if not self.is_valid() or not self.can_order:
             raise AttributeError(
                 "'%s' object has no attribute 'ordered_forms'" % self.__class__.__name__
             )
@@ -339,7 +333,7 @@ class BaseFormSet(RenderableFormMixin):
                 if i >= self.initial_form_count() and not form.has_changed():
                     continue
                 # don't add data marked for deletion to self.ordered_data
-                if getattr(self, 'can_delete', False) and self._should_delete_form(form):
+                if self.can_delete and self._should_delete_form(form):
                     continue
                 self._ordering.append((i, form.cleaned_data[ORDERING_FIELD_NAME]))
             # After we're done populating self._ordering, sort it.
@@ -403,13 +397,13 @@ class BaseFormSet(RenderableFormMixin):
             return False
         # Accessing errors triggers a full clean the first time only.
         self.errors
-        # List comprehension ensures is_valid() is called for all forms, 
+        # List comprehension ensures is_valid() is called for all forms,
         # avoiding generator short-circuiting so that all errors are populated.
         forms_valid = all(
             [
                 form.is_valid()
                 for form in self.forms
-                if not (getattr(self, 'can_delete', False) and self._should_delete_form(form))
+                if not (self.can_delete and self._should_delete_form(form))
             ]
         )
         return forms_valid and not self.non_form_errors()
@@ -448,29 +442,29 @@ class BaseFormSet(RenderableFormMixin):
             # Accessing errors calls full_clean() if necessary.
             # _should_delete_form() requires cleaned_data.
             form_errors = form.errors
-            if getattr(self, 'can_delete', False) and self._should_delete_form(form):
+            if self.can_delete and self._should_delete_form(form):
                 continue
             self._errors.append(form_errors)
         try:
             if (
-                getattr(self, 'validate_max', False)
-                and self.total_form_count() - len(self.deleted_forms) > getattr(self, 'max_num', 1000)
+                self.validate_max
+                and self.total_form_count() - len(self.deleted_forms) > self.max_num
             ) or self.management_form.cleaned_data[
                 TOTAL_FORM_COUNT
-            ] > getattr(self, 'absolute_max', 2000):
+            ] > self.absolute_max:
                 raise ValidationError(
-                    self.error_messages["too_many_forms"] % {"num": getattr(self, 'max_num', 1000)},
+                    self.error_messages["too_many_forms"] % {"num": self.max_num},
                     code="too_many_forms",
                 )
             if (
-                getattr(self, 'validate_min', False)
+                self.validate_min
                 and self.total_form_count()
                 - len(self.deleted_forms)
                 - empty_forms_count
-                < getattr(self, 'min_num', 0)
+                < self.min_num
             ):
                 raise ValidationError(
-                    self.error_messages["too_few_forms"] % {"num": getattr(self, 'min_num', 0)},
+                    self.error_messages["too_few_forms"] % {"num": self.min_num},
                     code="too_few_forms",
                 )
             # Give self.clean() a chance to do cross-form validation.
@@ -498,7 +492,7 @@ class BaseFormSet(RenderableFormMixin):
     def add_fields(self, form: Form, index: Optional[int]) -> None:
         """A hook for adding extra fields on to each form instance."""
         initial_form_count = self.initial_form_count()
-        if getattr(self, 'can_order', False):
+        if self.can_order:
             # Only pre-fill the ordering field for initial forms.
             if index is not None and index < initial_form_count:
                 form.fields[ORDERING_FIELD_NAME] = IntegerField(
@@ -513,8 +507,8 @@ class BaseFormSet(RenderableFormMixin):
                     required=False,
                     widget=self.get_ordering_widget(),
                 )
-        if getattr(self, 'can_delete', False) and (
-            getattr(self, 'can_delete_extra', False) or (index is not None and index < initial_form_count)
+        if self.can_delete and (
+            self.can_delete_extra or (index is not None and index < initial_form_count)
         ):
             form.fields[DELETION_FIELD_NAME] = BooleanField(
                 label=_("Delete"),
