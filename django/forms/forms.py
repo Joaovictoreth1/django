@@ -5,15 +5,29 @@ Form classes
 import copy
 import datetime
 from functools import cached_property
+from typing import (
+    Any,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Tuple,
+    Type,
+    Union,
+)
 
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
+from django.forms.boundfield import BoundField
 from django.forms.fields import Field
 from django.forms.utils import ErrorDict, ErrorList, RenderableFormMixin
-from django.forms.widgets import Media, MediaDefiningClass
+from django.forms.widgets import Media, MediaDefiningClass, Widget
 from django.utils.datastructures import MultiValueDict
+from django.utils.functional import Promise
 from django.utils.translation import gettext as _
 
-from .renderers import get_default_renderer
+from .renderers import BaseRenderer, get_default_renderer
 
 __all__ = ("BaseForm", "Form")
 
@@ -21,7 +35,9 @@ __all__ = ("BaseForm", "Form")
 class DeclarativeFieldsMetaclass(MediaDefiningClass):
     """Collect Fields declared on the base classes."""
 
-    def __new__(mcs, name, bases, attrs):
+    def __new__(
+        mcs, name: str, bases: Tuple[type, ...], attrs: Dict[str, Any]
+    ) -> "DeclarativeFieldsMetaclass":
         # Collect fields from current class and remove them from attrs.
         attrs["declared_fields"] = {
             key: attrs.pop(key)
@@ -72,19 +88,19 @@ class BaseForm(RenderableFormMixin):
 
     def __init__(
         self,
-        data=None,
-        files=None,
-        auto_id="id_%s",
-        prefix=None,
-        initial=None,
-        error_class=ErrorList,
-        label_suffix=None,
-        empty_permitted=False,
-        field_order=None,
-        use_required_attribute=None,
-        renderer=None,
-        bound_field_class=None,
-    ):
+        data: Optional[Mapping[str, Any]] = None,
+        files: Optional[Mapping[str, Any]] = None,
+        auto_id: Union[bool, str] = "id_%s",
+        prefix: Optional[str] = None,
+        initial: Optional[Mapping[str, Any]] = None,
+        error_class: Type[ErrorList] = ErrorList,
+        label_suffix: Optional[Union[str, Promise]] = None,
+        empty_permitted: bool = False,
+        field_order: Optional[Iterable[str]] = None,
+        use_required_attribute: Optional[bool] = None,
+        renderer: Optional[BaseRenderer] = None,
+        bound_field_class: Optional[Type[BoundField]] = None,
+    ) -> None:
         self.is_bound = data is not None or files is not None
         self.data = MultiValueDict() if data is None else data
         self.files = MultiValueDict() if files is None else files
@@ -133,7 +149,7 @@ class BaseForm(RenderableFormMixin):
             or getattr(self.renderer, "bound_field_class", None)
         )
 
-    def order_fields(self, field_order):
+    def order_fields(self, field_order: Optional[Iterable[str]]) -> None:
         """
         Rearrange the fields according to field_order.
 
@@ -155,7 +171,7 @@ class BaseForm(RenderableFormMixin):
         fields.update(self.fields)  # add remaining fields in original order
         self.fields = fields
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         if self._errors is None:
             is_valid = "Unknown"
         else:
@@ -167,17 +183,17 @@ class BaseForm(RenderableFormMixin):
             "fields": ";".join(self.fields),
         }
 
-    def _bound_items(self):
+    def _bound_items(self) -> Iterator[Tuple[str, BoundField]]:
         """Yield (name, bf) pairs, where bf is a BoundField object."""
         for name in self.fields:
             yield name, self[name]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[BoundField]:
         """Yield the form's fields as BoundField objects."""
         for name in self.fields:
             yield self[name]
 
-    def __getitem__(self, name):
+    def __getitem__(self, name: str) -> BoundField:
         """Return a BoundField with the given name."""
         try:
             field = self.fields[name]
@@ -195,17 +211,17 @@ class BaseForm(RenderableFormMixin):
         return self._bound_fields_cache[name]
 
     @property
-    def errors(self):
+    def errors(self) -> ErrorDict:
         """Return an ErrorDict for the data provided for the form."""
         if self._errors is None:
             self.full_clean()
         return self._errors
 
-    def is_valid(self):
+    def is_valid(self) -> bool:
         """Return True if the form has no errors, or False otherwise."""
         return self.is_bound and not self.errors
 
-    def add_prefix(self, field_name):
+    def add_prefix(self, field_name: str) -> str:
         """
         Return the field name with a prefix appended, if this Form has a
         prefix set.
@@ -214,21 +230,21 @@ class BaseForm(RenderableFormMixin):
         """
         return "%s-%s" % (self.prefix, field_name) if self.prefix else field_name
 
-    def add_initial_prefix(self, field_name):
+    def add_initial_prefix(self, field_name: str) -> str:
         """Add an 'initial' prefix for checking dynamic initial values."""
         return "initial-%s" % self.add_prefix(field_name)
 
-    def _widget_data_value(self, widget, html_name):
+    def _widget_data_value(self, widget: Widget, html_name: str) -> Any:
         # value_from_datadict() gets the data from the data dictionaries.
         # Each widget type knows how to retrieve its own data, because some
         # widgets split data over several HTML fields.
         return widget.value_from_datadict(self.data, self.files, html_name)
 
     @property
-    def template_name(self):
+    def template_name(self) -> str:
         return self.renderer.form_template_name
 
-    def get_context(self):
+    def get_context(self) -> Dict[str, Any]:
         fields = []
         hidden_fields = []
         top_errors = self.non_field_errors().copy()
@@ -250,7 +266,7 @@ class BaseForm(RenderableFormMixin):
             "errors": top_errors,
         }
 
-    def non_field_errors(self):
+    def non_field_errors(self) -> ErrorList:
         """
         Return an ErrorList of errors that aren't associated with a particular
         field -- i.e., from Form.clean(). Return an empty ErrorList if there
@@ -261,7 +277,11 @@ class BaseForm(RenderableFormMixin):
             self.error_class(error_class="nonfield", renderer=self.renderer),
         )
 
-    def add_error(self, field, error):
+    def add_error(
+        self,
+        field: Optional[str],
+        error: Union[str, Promise, ValidationError, List[Any], Dict[str, Any]],
+    ) -> None:
         """
         Update the content of `self._errors`.
 
@@ -315,13 +335,13 @@ class BaseForm(RenderableFormMixin):
             if field in self.cleaned_data:
                 del self.cleaned_data[field]
 
-    def has_error(self, field, code=None):
+    def has_error(self, field: str, code: Optional[str] = None) -> bool:
         return field in self.errors and (
             code is None
             or any(error.code == code for error in self.errors.as_data()[field])
         )
 
-    def full_clean(self):
+    def full_clean(self) -> None:
         """
         Clean all of self.data and populate self._errors and self.cleaned_data.
         """
@@ -338,7 +358,7 @@ class BaseForm(RenderableFormMixin):
         self._clean_form()
         self._post_clean()
 
-    def _clean_fields(self):
+    def _clean_fields(self) -> None:
         for name, bf in self._bound_items():
             field = bf.field
             try:
@@ -349,7 +369,7 @@ class BaseForm(RenderableFormMixin):
             except ValidationError as e:
                 self.add_error(name, e)
 
-    def _clean_form(self):
+    def _clean_form(self) -> None:
         try:
             cleaned_data = self.clean()
         except ValidationError as e:
@@ -358,14 +378,14 @@ class BaseForm(RenderableFormMixin):
             if cleaned_data is not None:
                 self.cleaned_data = cleaned_data
 
-    def _post_clean(self):
+    def _post_clean(self) -> None:
         """
         An internal hook for performing additional cleaning after form cleaning
         is complete. Used for model validation in model forms.
         """
         pass
 
-    def clean(self):
+    def clean(self) -> Optional[Dict[str, Any]]:
         """
         Hook for doing any extra form-wide cleaning after Field.clean() has
         been called on every field. Any ValidationError raised by this method
@@ -374,44 +394,44 @@ class BaseForm(RenderableFormMixin):
         """
         return self.cleaned_data
 
-    def has_changed(self):
+    def has_changed(self) -> bool:
         """Return True if data differs from initial."""
         return bool(self.changed_data)
 
     @cached_property
-    def changed_data(self):
+    def changed_data(self) -> List[str]:
         return [name for name, bf in self._bound_items() if bf._has_changed()]
 
     @property
-    def media(self):
+    def media(self) -> Media:
         """Return all media required to render the widgets on this form."""
         media = Media()
         for field in self.fields.values():
             media += field.widget.media
         return media
 
-    def is_multipart(self):
+    def is_multipart(self) -> bool:
         """
         Return True if the form needs to be multipart-encoded, i.e. it has
         FileInput, or False otherwise.
         """
         return any(field.widget.needs_multipart_form for field in self.fields.values())
 
-    def hidden_fields(self):
+    def hidden_fields(self) -> List[BoundField]:
         """
         Return a list of all the BoundField objects that are hidden fields.
         Useful for manual form layout in templates.
         """
         return [field for field in self if field.is_hidden]
 
-    def visible_fields(self):
+    def visible_fields(self) -> List[BoundField]:
         """
         Return a list of BoundField objects that aren't hidden fields.
         The opposite of the hidden_fields() method.
         """
         return [field for field in self if not field.is_hidden]
 
-    def get_initial_for_field(self, field, field_name):
+    def get_initial_for_field(self, field: Field, field_name: str) -> Any:
         """
         Return initial data for field on form. Use initial data from the form
         or the field, in that order. Evaluate callable values.
