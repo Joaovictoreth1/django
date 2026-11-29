@@ -3,7 +3,26 @@ Helper functions for creating Form classes from Django models
 and database field objects.
 """
 
+from __future__ import annotations
+
 from itertools import chain
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
+)
 
 from django.core.exceptions import (
     NON_FIELD_ERRORS,
@@ -22,12 +41,21 @@ from django.forms.widgets import (
     MultipleHiddenInput,
     RadioSelect,
     SelectMultiple,
+    Widget,
 )
 from django.utils.choices import BaseChoiceIterator
+from django.utils.functional import Promise
 from django.utils.hashable import make_hashable
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+
+if TYPE_CHECKING:
+    from django.db.models import Field as ModelField
+    from django.db.models import ForeignKey, Manager, Model, Q, QuerySet
+    from django.forms.renderers import BaseRenderer
+
+    _ModelT = TypeVar("_ModelT", bound=Model)
 
 __all__ = (
     "ModelForm",
@@ -47,7 +75,12 @@ __all__ = (
 ALL_FIELDS = "__all__"
 
 
-def construct_instance(form, instance, fields=None, exclude=None):
+def construct_instance(
+    form: BaseModelForm,
+    instance: _ModelT,
+    fields: Optional[Iterable[str]] = None,
+    exclude: Optional[Iterable[str]] = None,
+) -> _ModelT:
     """
     Construct and return a model instance from the bound ``form``'s
     ``cleaned_data``, but do not save the returned instance to the database.
@@ -96,7 +129,11 @@ def construct_instance(form, instance, fields=None, exclude=None):
 # ModelForms #################################################################
 
 
-def model_to_dict(instance, fields=None, exclude=None):
+def model_to_dict(
+    instance: Model,
+    fields: Optional[Iterable[str]] = None,
+    exclude: Optional[Iterable[str]] = None,
+) -> Dict[str, Any]:
     """
     Return a dict containing the data in ``instance`` suitable for passing as
     a Form's ``initial`` keyword argument.
@@ -121,7 +158,7 @@ def model_to_dict(instance, fields=None, exclude=None):
     return data
 
 
-def apply_limit_choices_to_to_formfield(formfield):
+def apply_limit_choices_to_to_formfield(formfield: Field) -> None:
     """Apply limit_choices_to to the formfield's queryset if needed."""
     from django.db.models import Exists, OuterRef, Q
 
@@ -139,20 +176,20 @@ def apply_limit_choices_to_to_formfield(formfield):
 
 
 def fields_for_model(
-    model,
-    fields=None,
-    exclude=None,
-    widgets=None,
-    formfield_callback=None,
-    localized_fields=None,
-    labels=None,
-    help_texts=None,
-    error_messages=None,
-    field_classes=None,
+    model: Type[Model],
+    fields: Optional[Iterable[str]] = None,
+    exclude: Optional[Iterable[str]] = None,
+    widgets: Optional[Mapping[str, Union[Widget, Type[Widget]]]] = None,
+    formfield_callback: Optional[Callable[..., Optional[Field]]] = None,
+    localized_fields: Optional[Iterable[str]] = None,
+    labels: Optional[Mapping[str, Union[str, Promise]]] = None,
+    help_texts: Optional[Mapping[str, Union[str, Promise]]] = None,
+    error_messages: Optional[Mapping[str, Mapping[str, Union[str, Promise]]]] = None,
+    field_classes: Optional[Mapping[str, Type[Field]]] = None,
     *,
-    apply_limit_choices_to=True,
-    form_declared_fields=None,
-):
+    apply_limit_choices_to: bool = True,
+    form_declared_fields: Optional[Mapping[str, Field]] = None,
+) -> Dict[str, Optional[Field]]:
     """
     Return a dictionary containing form fields for the given model.
 
@@ -258,7 +295,7 @@ def fields_for_model(
 
 
 class ModelFormOptions:
-    def __init__(self, options=None):
+    def __init__(self, options: Optional[Type[Any]] = None) -> None:
         self.model = getattr(options, "model", None)
         self.fields = getattr(options, "fields", None)
         self.exclude = getattr(options, "exclude", None)
@@ -272,7 +309,9 @@ class ModelFormOptions:
 
 
 class ModelFormMetaclass(DeclarativeFieldsMetaclass):
-    def __new__(mcs, name, bases, attrs):
+    def __new__(
+        mcs, name: str, bases: Tuple[type, ...], attrs: Dict[str, Any]
+    ) -> ModelFormMetaclass:
         new_class = super().__new__(mcs, name, bases, attrs)
 
         if bases == (BaseModelForm,):
@@ -347,18 +386,18 @@ class ModelFormMetaclass(DeclarativeFieldsMetaclass):
 class BaseModelForm(BaseForm, AltersData):
     def __init__(
         self,
-        data=None,
-        files=None,
-        auto_id="id_%s",
-        prefix=None,
-        initial=None,
-        error_class=ErrorList,
-        label_suffix=None,
-        empty_permitted=False,
-        instance=None,
-        use_required_attribute=None,
-        renderer=None,
-    ):
+        data: Optional[Mapping[str, Any]] = None,
+        files: Optional[Mapping[str, Any]] = None,
+        auto_id: Union[bool, str] = "id_%s",
+        prefix: Optional[str] = None,
+        initial: Optional[Mapping[str, Any]] = None,
+        error_class: Type[ErrorList] = ErrorList,
+        label_suffix: Optional[Union[str, Promise]] = None,
+        empty_permitted: bool = False,
+        instance: Optional[Model] = None,
+        use_required_attribute: Optional[bool] = None,
+        renderer: Optional[BaseRenderer] = None,
+    ) -> None:
         opts = self._meta
         if opts.model is None:
             raise ValueError("ModelForm has no model class specified.")
@@ -393,7 +432,7 @@ class BaseModelForm(BaseForm, AltersData):
         for formfield in self.fields.values():
             apply_limit_choices_to_to_formfield(formfield)
 
-    def _get_validation_exclusions(self):
+    def _get_validation_exclusions(self) -> Set[str]:
         """
         For backwards-compatibility, exclude several types of fields from model
         validation. See tickets #12507, #12521, #12553.
@@ -438,12 +477,12 @@ class BaseModelForm(BaseForm, AltersData):
                     exclude.add(f.name)
         return exclude
 
-    def clean(self):
+    def clean(self) -> Dict[str, Any]:
         self._validate_unique = True
         self._validate_constraints = True
         return self.cleaned_data
 
-    def _update_errors(self, errors):
+    def _update_errors(self, errors: ValidationError) -> None:
         # Override any validation error messages defined at the model level
         # with those defined at the form level.
         opts = self._meta
@@ -476,7 +515,7 @@ class BaseModelForm(BaseForm, AltersData):
 
         self.add_error(None, errors)
 
-    def _post_clean(self):
+    def _post_clean(self) -> None:
         opts = self._meta
 
         exclude = self._get_validation_exclusions()
@@ -512,7 +551,7 @@ class BaseModelForm(BaseForm, AltersData):
         if self._validate_constraints:
             self.validate_constraints()
 
-    def validate_unique(self):
+    def validate_unique(self) -> None:
         """
         Call the instance's validate_unique() method and update the form's
         validation errors if any were raised.
@@ -523,7 +562,7 @@ class BaseModelForm(BaseForm, AltersData):
         except ValidationError as e:
             self._update_errors(e)
 
-    def validate_constraints(self):
+    def validate_constraints(self) -> None:
         """
         Call the instance's validate_constraints() method and update the form's
         validation errors if any were raised.
@@ -534,7 +573,7 @@ class BaseModelForm(BaseForm, AltersData):
         except ValidationError as e:
             self._update_errors(e)
 
-    def _save_m2m(self):
+    def _save_m2m(self) -> None:
         """
         Save the many-to-many fields and generic relations for this form.
         """
@@ -555,7 +594,7 @@ class BaseModelForm(BaseForm, AltersData):
             if f.name in cleaned_data:
                 f.save_form_data(self.instance, cleaned_data[f.name])
 
-    def save(self, commit=True):
+    def save(self, commit: bool = True) -> Model:
         """
         Save this form's self.instance object if commit=True. Otherwise, add
         a save_m2m() method to the form which can be called after the instance
@@ -587,18 +626,18 @@ class ModelForm(BaseModelForm, metaclass=ModelFormMetaclass):
 
 
 def modelform_factory(
-    model,
-    form=ModelForm,
-    fields=None,
-    exclude=None,
-    formfield_callback=None,
-    widgets=None,
-    localized_fields=None,
-    labels=None,
-    help_texts=None,
-    error_messages=None,
-    field_classes=None,
-):
+    model: Type[Model],
+    form: Type[BaseModelForm] = ModelForm,
+    fields: Optional[Iterable[str]] = None,
+    exclude: Optional[Iterable[str]] = None,
+    formfield_callback: Optional[Callable[..., Optional[Field]]] = None,
+    widgets: Optional[Mapping[str, Union[Widget, Type[Widget]]]] = None,
+    localized_fields: Optional[Iterable[str]] = None,
+    labels: Optional[Mapping[str, Union[str, Promise]]] = None,
+    help_texts: Optional[Mapping[str, Union[str, Promise]]] = None,
+    error_messages: Optional[Mapping[str, Mapping[str, Union[str, Promise]]]] = None,
+    field_classes: Optional[Mapping[str, Type[Field]]] = None,
+) -> Type[BaseModelForm]:
     """
     Return a ModelForm containing form fields for the given model. You can
     optionally pass a `form` argument to use as a starting point for
@@ -691,15 +730,15 @@ class BaseModelFormSet(BaseFormSet, AltersData):
 
     def __init__(
         self,
-        data=None,
-        files=None,
-        auto_id="id_%s",
-        prefix=None,
-        queryset=None,
+        data: Optional[Mapping[str, Any]] = None,
+        files: Optional[Mapping[str, Any]] = None,
+        auto_id: Union[bool, str] = "id_%s",
+        prefix: Optional[str] = None,
+        queryset: Optional[QuerySet] = None,
         *,
-        initial=None,
-        **kwargs,
-    ):
+        initial: Optional[Sequence[Mapping[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> None:
         self.queryset = queryset
         self.initial_extra = initial
         super().__init__(
@@ -712,18 +751,18 @@ class BaseModelFormSet(BaseFormSet, AltersData):
             }
         )
 
-    def initial_form_count(self):
+    def initial_form_count(self) -> int:
         """Return the number of forms that are required in this FormSet."""
         if not self.is_bound:
             return len(self.get_queryset())
         return super().initial_form_count()
 
-    def _existing_object(self, pk):
+    def _existing_object(self, pk: Any) -> Optional[Model]:
         if not hasattr(self, "_object_dict"):
             self._object_dict = {o.pk: o for o in self.get_queryset()}
         return self._object_dict.get(pk)
 
-    def _get_to_python(self, field):
+    def _get_to_python(self, field: ModelField) -> Callable[[Any], Any]:
         """
         If the field is a related field, fetch the concrete field's (that
         is, the ultimate pointed-to field's) to_python.
@@ -732,7 +771,7 @@ class BaseModelFormSet(BaseFormSet, AltersData):
             field = field.remote_field.get_related_field()
         return field.to_python
 
-    def _construct_form(self, i, **kwargs):
+    def _construct_form(self, i: int, **kwargs: Any) -> BaseModelForm:
         pk_required = i < self.initial_form_count()
         if pk_required:
             if self.is_bound:
@@ -773,7 +812,7 @@ class BaseModelFormSet(BaseFormSet, AltersData):
             form.fields[self.model._meta.pk.name].required = True
         return form
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         if not hasattr(self, "_queryset"):
             if self.queryset is not None:
                 qs = self.queryset
@@ -793,20 +832,22 @@ class BaseModelFormSet(BaseFormSet, AltersData):
             self._queryset = qs
         return self._queryset
 
-    def save_new(self, form, commit=True):
+    def save_new(self, form: BaseModelForm, commit: bool = True) -> Model:
         """Save and return a new model instance for the given form."""
         return form.save(commit=commit)
 
-    def save_existing(self, form, obj, commit=True):
+    def save_existing(
+        self, form: BaseModelForm, obj: Model, commit: bool = True
+    ) -> Model:
         """Save and return an existing model instance for the given form."""
         return form.save(commit=commit)
 
-    def delete_existing(self, obj, commit=True):
+    def delete_existing(self, obj: Model, commit: bool = True) -> None:
         """Deletes an existing model instance."""
         if commit:
             obj.delete()
 
-    def save(self, commit=True):
+    def save(self, commit: bool = True) -> List[Model]:
         """
         Save model instances for every form, adding and changing instances
         as necessary, and return the list of instances.
@@ -814,7 +855,7 @@ class BaseModelFormSet(BaseFormSet, AltersData):
         if not commit:
             self.saved_forms = []
 
-            def save_m2m():
+            def save_m2m() -> None:
                 for form in self.saved_forms:
                     form.save_m2m()
 
@@ -826,10 +867,10 @@ class BaseModelFormSet(BaseFormSet, AltersData):
 
     save.alters_data = True
 
-    def clean(self):
+    def clean(self) -> None:
         self.validate_unique()
 
-    def validate_unique(self):
+    def validate_unique(self) -> None:
         # Collect unique_checks and date_checks to run from all the forms.
         all_unique_checks = set()
         all_date_checks = set()
@@ -928,7 +969,7 @@ class BaseModelFormSet(BaseFormSet, AltersData):
         if errors:
             raise ValidationError(errors)
 
-    def get_unique_error_message(self, unique_check):
+    def get_unique_error_message(self, unique_check: Sequence[str]) -> str:
         if len(unique_check) == 1:
             return gettext("Please correct the duplicate data for %(field)s.") % {
                 "field": unique_check[0],
@@ -940,7 +981,9 @@ class BaseModelFormSet(BaseFormSet, AltersData):
                 "field": get_text_list(unique_check, _("and")),
             }
 
-    def get_date_error_message(self, date_check):
+    def get_date_error_message(
+        self, date_check: Tuple[Type[Model], str, str, str]
+    ) -> str:
         return gettext(
             "Please correct the duplicate data for %(field_name)s "
             "which must be unique for the %(lookup)s in %(date_field)s."
@@ -950,10 +993,10 @@ class BaseModelFormSet(BaseFormSet, AltersData):
             "lookup": str(date_check[1]),
         }
 
-    def get_form_error(self):
+    def get_form_error(self) -> str:
         return gettext("Please correct the duplicate values below.")
 
-    def save_existing_objects(self, commit=True):
+    def save_existing_objects(self, commit: bool = True) -> List[Model]:
         self.changed_objects = []
         self.deleted_objects = []
         if not self.initial_forms:
@@ -980,7 +1023,7 @@ class BaseModelFormSet(BaseFormSet, AltersData):
                     self.saved_forms.append(form)
         return saved_instances
 
-    def save_new_objects(self, commit=True):
+    def save_new_objects(self, commit: bool = True) -> List[Model]:
         self.new_objects = []
         for form in self.extra_forms:
             if not form.has_changed():
@@ -994,7 +1037,7 @@ class BaseModelFormSet(BaseFormSet, AltersData):
                 self.saved_forms.append(form)
         return self.new_objects
 
-    def add_fields(self, form, index):
+    def add_fields(self, form: BaseModelForm, index: Optional[int]) -> None:
         """Add a hidden field for the object's primary key."""
         from django.db.models import AutoField, ForeignKey, OneToOneField
 
@@ -1005,7 +1048,7 @@ class BaseModelFormSet(BaseFormSet, AltersData):
         # reason, auto_created pk fields and AutoField's editable attribute is
         # True, so check for that as well.
 
-        def pk_is_not_editable(pk):
+        def pk_is_not_editable(pk: ModelField) -> bool:
             return (
                 (not pk.editable)
                 or (pk.auto_created or isinstance(pk, AutoField))
@@ -1046,30 +1089,30 @@ class BaseModelFormSet(BaseFormSet, AltersData):
 
 
 def modelformset_factory(
-    model,
-    form=ModelForm,
-    formfield_callback=None,
-    formset=BaseModelFormSet,
-    extra=1,
-    can_delete=False,
-    can_order=False,
-    max_num=None,
-    fields=None,
-    exclude=None,
-    widgets=None,
-    validate_max=False,
-    localized_fields=None,
-    labels=None,
-    help_texts=None,
-    error_messages=None,
-    min_num=None,
-    validate_min=False,
-    field_classes=None,
-    absolute_max=None,
-    can_delete_extra=True,
-    renderer=None,
-    edit_only=False,
-):
+    model: Type[Model],
+    form: Type[BaseModelForm] = ModelForm,
+    formfield_callback: Optional[Callable[..., Optional[Field]]] = None,
+    formset: Type[BaseModelFormSet] = BaseModelFormSet,
+    extra: int = 1,
+    can_delete: bool = False,
+    can_order: bool = False,
+    max_num: Optional[int] = None,
+    fields: Optional[Iterable[str]] = None,
+    exclude: Optional[Iterable[str]] = None,
+    widgets: Optional[Mapping[str, Union[Widget, Type[Widget]]]] = None,
+    validate_max: bool = False,
+    localized_fields: Optional[Iterable[str]] = None,
+    labels: Optional[Mapping[str, Union[str, Promise]]] = None,
+    help_texts: Optional[Mapping[str, Union[str, Promise]]] = None,
+    error_messages: Optional[Mapping[str, Mapping[str, Union[str, Promise]]]] = None,
+    min_num: Optional[int] = None,
+    validate_min: bool = False,
+    field_classes: Optional[Mapping[str, Type[Field]]] = None,
+    absolute_max: Optional[int] = None,
+    can_delete_extra: bool = True,
+    renderer: Optional[BaseRenderer] = None,
+    edit_only: bool = False,
+) -> Type[BaseModelFormSet]:
     """Return a FormSet class for the given Django model class."""
     meta = getattr(form, "Meta", None)
     if (
@@ -1121,14 +1164,14 @@ class BaseInlineFormSet(BaseModelFormSet):
 
     def __init__(
         self,
-        data=None,
-        files=None,
-        instance=None,
-        save_as_new=False,
-        prefix=None,
-        queryset=None,
-        **kwargs,
-    ):
+        data: Optional[Mapping[str, Any]] = None,
+        files: Optional[Mapping[str, Any]] = None,
+        instance: Optional[Model] = None,
+        save_as_new: bool = False,
+        prefix: Optional[str] = None,
+        queryset: Optional[Union[QuerySet, Manager]] = None,
+        **kwargs: Any,
+    ) -> None:
         if instance is None:
             self.instance = self.fk.remote_field.model()
         else:
@@ -1149,12 +1192,12 @@ class BaseInlineFormSet(BaseModelFormSet):
             self.form._meta.fields = list(self.form._meta.fields)
             self.form._meta.fields.append(self.fk.name)
 
-    def initial_form_count(self):
+    def initial_form_count(self) -> int:
         if self.save_as_new:
             return 0
         return super().initial_form_count()
 
-    def _construct_form(self, i, **kwargs):
+    def _construct_form(self, i: int, **kwargs: Any) -> BaseModelForm:
         form = super()._construct_form(i, **kwargs)
         if self.save_as_new:
             mutable = getattr(form.data, "_mutable", None)
@@ -1178,17 +1221,17 @@ class BaseInlineFormSet(BaseModelFormSet):
         return form
 
     @classmethod
-    def get_default_prefix(cls):
+    def get_default_prefix(cls) -> str:
         return cls.fk.remote_field.get_accessor_name(model=cls.model).replace("+", "")
 
-    def save_new(self, form, commit=True):
+    def save_new(self, form: BaseModelForm, commit: bool = True) -> Model:
         # Ensure the latest copy of the related instance is present on each
         # form (it may have been saved after the formset was originally
         # instantiated).
         setattr(form.instance, self.fk.name, self.instance)
         return super().save_new(form, commit=commit)
 
-    def add_fields(self, form, index):
+    def add_fields(self, form: BaseModelForm, index: Optional[int]) -> None:
         super().add_fields(form, index)
         if self._pk_field == self.fk:
             name = self._pk_field.name
@@ -1228,12 +1271,17 @@ class BaseInlineFormSet(BaseModelFormSet):
 
         form.fields[name] = InlineForeignKeyField(self.instance, **kwargs)
 
-    def get_unique_error_message(self, unique_check):
+    def get_unique_error_message(self, unique_check: Sequence[str]) -> str:
         unique_check = [field for field in unique_check if field != self.fk.name]
         return super().get_unique_error_message(unique_check)
 
 
-def _get_foreign_key(parent_model, model, fk_name=None, can_fail=False):
+def _get_foreign_key(
+    parent_model: Type[Model],
+    model: Type[Model],
+    fk_name: Optional[str] = None,
+    can_fail: bool = False,
+) -> Optional[ForeignKey]:
     """
     Find and return the ForeignKey from model to parent if there is one
     (return None if can_fail is True and no such field exists). If fk_name is
@@ -1313,32 +1361,32 @@ def _get_foreign_key(parent_model, model, fk_name=None, can_fail=False):
 
 
 def inlineformset_factory(
-    parent_model,
-    model,
-    form=ModelForm,
-    formset=BaseInlineFormSet,
-    fk_name=None,
-    fields=None,
-    exclude=None,
-    extra=3,
-    can_order=False,
-    can_delete=True,
-    max_num=None,
-    formfield_callback=None,
-    widgets=None,
-    validate_max=False,
-    localized_fields=None,
-    labels=None,
-    help_texts=None,
-    error_messages=None,
-    min_num=None,
-    validate_min=False,
-    field_classes=None,
-    absolute_max=None,
-    can_delete_extra=True,
-    renderer=None,
-    edit_only=False,
-):
+    parent_model: Type[Model],
+    model: Type[Model],
+    form: Type[BaseModelForm] = ModelForm,
+    formset: Type[BaseInlineFormSet] = BaseInlineFormSet,
+    fk_name: Optional[str] = None,
+    fields: Optional[Iterable[str]] = None,
+    exclude: Optional[Iterable[str]] = None,
+    extra: int = 3,
+    can_order: bool = False,
+    can_delete: bool = True,
+    max_num: Optional[int] = None,
+    formfield_callback: Optional[Callable[..., Optional[Field]]] = None,
+    widgets: Optional[Mapping[str, Union[Widget, Type[Widget]]]] = None,
+    validate_max: bool = False,
+    localized_fields: Optional[Iterable[str]] = None,
+    labels: Optional[Mapping[str, Union[str, Promise]]] = None,
+    help_texts: Optional[Mapping[str, Union[str, Promise]]] = None,
+    error_messages: Optional[Mapping[str, Mapping[str, Union[str, Promise]]]] = None,
+    min_num: Optional[int] = None,
+    validate_min: bool = False,
+    field_classes: Optional[Mapping[str, Type[Field]]] = None,
+    absolute_max: Optional[int] = None,
+    can_delete_extra: bool = True,
+    renderer: Optional[BaseRenderer] = None,
+    edit_only: bool = False,
+) -> Type[BaseInlineFormSet]:
     """
     Return an ``InlineFormSet`` for the given kwargs.
 
@@ -1392,7 +1440,14 @@ class InlineForeignKeyField(Field):
         "invalid_choice": _("The inline value did not match the parent instance."),
     }
 
-    def __init__(self, parent_instance, *args, pk_field=False, to_field=None, **kwargs):
+    def __init__(
+        self,
+        parent_instance: Model,
+        *args: Any,
+        pk_field: bool = False,
+        to_field: Optional[str] = None,
+        **kwargs: Any,
+    ) -> None:
         self.parent_instance = parent_instance
         self.pk_field = pk_field
         self.to_field = to_field
@@ -1404,7 +1459,7 @@ class InlineForeignKeyField(Field):
         kwargs["required"] = False
         super().__init__(*args, **kwargs)
 
-    def clean(self, value):
+    def clean(self, value: Any) -> Optional[Model]:
         if value in self.empty_values:
             if self.pk_field:
                 return None
@@ -1421,33 +1476,35 @@ class InlineForeignKeyField(Field):
             )
         return self.parent_instance
 
-    def has_changed(self, initial, data):
+    def has_changed(self, initial: Any, data: Any) -> bool:
         return False
 
 
 class ModelChoiceIteratorValue:
-    def __init__(self, value, instance):
+    def __init__(self, value: Any, instance: Model) -> None:
         self.value = value
         self.instance = instance
 
-    def __str__(self):
+    def __str__(self) -> str:
         return str(self.value)
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self.value)
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if isinstance(other, ModelChoiceIteratorValue):
             other = other.value
         return self.value == other
 
 
 class ModelChoiceIterator(BaseChoiceIterator):
-    def __init__(self, field):
+    def __init__(self, field: ModelChoiceField) -> None:
         self.field = field
         self.queryset = field.queryset
 
-    def __iter__(self):
+    def __iter__(
+        self,
+    ) -> Iterator[Tuple[Union[str, ModelChoiceIteratorValue], Union[str, Promise]]]:
         if self.field.empty_label is not None:
             yield ("", self.field.empty_label)
         queryset = self.queryset
@@ -1457,16 +1514,18 @@ class ModelChoiceIterator(BaseChoiceIterator):
         for obj in queryset:
             yield self.choice(obj)
 
-    def __len__(self):
+    def __len__(self) -> int:
         # count() adds a query but uses less memory since the QuerySet results
         # won't be cached. In most cases, the choices will only be iterated on,
         # and __len__() won't be called.
         return self.queryset.count() + (1 if self.field.empty_label is not None else 0)
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return self.field.empty_label is not None or self.queryset.exists()
 
-    def choice(self, obj):
+    def choice(
+        self, obj: Model
+    ) -> Tuple[ModelChoiceIteratorValue, Union[str, Promise]]:
         return (
             ModelChoiceIteratorValue(self.field.prepare_value(obj), obj),
             self.field.label_from_instance(obj),
@@ -1487,19 +1546,21 @@ class ModelChoiceField(ChoiceField):
 
     def __init__(
         self,
-        queryset,
+        queryset: Optional[Union[QuerySet, Manager]],
         *,
-        empty_label="",
-        required=True,
-        widget=None,
-        label=None,
-        initial=None,
-        help_text="",
-        to_field_name=None,
-        limit_choices_to=None,
-        blank=False,
-        **kwargs,
-    ):
+        empty_label: Optional[Union[str, Promise]] = "",
+        required: bool = True,
+        widget: Optional[Union[Widget, Type[Widget]]] = None,
+        label: Optional[Union[str, Promise]] = None,
+        initial: Any = None,
+        help_text: Union[str, Promise] = "",
+        to_field_name: Optional[str] = None,
+        limit_choices_to: Optional[
+            Union[Mapping[str, Any], Q, Callable[[], Union[Mapping[str, Any], Q]]]
+        ] = None,
+        blank: bool = False,
+        **kwargs: Any,
+    ) -> None:
         # Call Field instead of ChoiceField __init__() because we don't need
         # ChoiceField.__init__().
         Field.__init__(
@@ -1523,11 +1584,11 @@ class ModelChoiceField(ChoiceField):
         self.limit_choices_to = limit_choices_to  # limit the queryset later.
         self.to_field_name = to_field_name
 
-    def validate_no_null_characters(self, value):
+    def validate_no_null_characters(self, value: Any) -> None:
         non_null_character_validator = ProhibitNullCharactersValidator()
         return non_null_character_validator(value)
 
-    def get_limit_choices_to(self):
+    def get_limit_choices_to(self) -> Optional[Union[Mapping[str, Any], Q]]:
         """
         Return ``limit_choices_to`` for this form field.
 
@@ -1537,17 +1598,17 @@ class ModelChoiceField(ChoiceField):
             return self.limit_choices_to()
         return self.limit_choices_to
 
-    def __deepcopy__(self, memo):
+    def __deepcopy__(self, memo: Dict[int, Any]) -> ModelChoiceField:
         result = super(ChoiceField, self).__deepcopy__(memo)
         # Need to force a new ModelChoiceIterator to be created, bug #11183
         if self.queryset is not None:
             result.queryset = self.queryset.all()
         return result
 
-    def _get_queryset(self):
+    def _get_queryset(self) -> Optional[QuerySet]:
         return self._queryset
 
-    def _set_queryset(self, queryset):
+    def _set_queryset(self, queryset: Optional[Union[QuerySet, Manager]]) -> None:
         self._queryset = None if queryset is None else queryset.all()
         self.widget.choices = self.choices
 
@@ -1555,7 +1616,7 @@ class ModelChoiceField(ChoiceField):
 
     # this method will be used to create object labels by the QuerySetIterator.
     # Override it to customize the label.
-    def label_from_instance(self, obj):
+    def label_from_instance(self, obj: Model) -> Union[str, Promise]:
         """
         Convert objects into strings and generate the labels for the choices
         presented by this object. Subclasses can override this method to
@@ -1563,7 +1624,7 @@ class ModelChoiceField(ChoiceField):
         """
         return str(obj)
 
-    def _get_choices(self):
+    def _get_choices(self) -> Iterable[Tuple[Any, Any]]:
         # If self._choices is set, then somebody must have manually set
         # the property self.choices. In this case, just return self._choices.
         if hasattr(self, "_choices"):
@@ -1580,7 +1641,7 @@ class ModelChoiceField(ChoiceField):
 
     choices = property(_get_choices, ChoiceField.choices.fset)
 
-    def prepare_value(self, value):
+    def prepare_value(self, value: Any) -> Any:
         if hasattr(value, "_meta"):
             if self.to_field_name:
                 return value.serializable_value(self.to_field_name)
@@ -1588,7 +1649,7 @@ class ModelChoiceField(ChoiceField):
                 return value.pk
         return super().prepare_value(value)
 
-    def to_python(self, value):
+    def to_python(self, value: Any) -> Union[Model, List[Model], None]:
         if value in self.empty_values:
             return None
         self.validate_no_null_characters(value)
@@ -1610,10 +1671,10 @@ class ModelChoiceField(ChoiceField):
             )
         return value
 
-    def validate(self, value):
+    def validate(self, value: Any) -> None:
         return Field.validate(self, value)
 
-    def has_changed(self, initial, data):
+    def has_changed(self, initial: Any, data: Any) -> bool:
         if self.disabled:
             return False
         initial_value = initial if initial is not None else ""
@@ -1634,15 +1695,17 @@ class ModelMultipleChoiceField(ModelChoiceField):
         "invalid_pk_value": _("“%(pk)s” is not a valid value."),
     }
 
-    def __init__(self, queryset, **kwargs):
+    def __init__(
+        self, queryset: Optional[Union[QuerySet, Manager]], **kwargs: Any
+    ) -> None:
         super().__init__(queryset, empty_label=None, **kwargs)
 
-    def to_python(self, value):
+    def to_python(self, value: Any) -> List[Model]:
         if not value:
             return []
         return list(self._check_values(value))
 
-    def clean(self, value):
+    def clean(self, value: Any) -> QuerySet:
         value = self.prepare_value(value)
         if self.required and not value:
             raise ValidationError(self.error_messages["required"], code="required")
@@ -1659,7 +1722,7 @@ class ModelMultipleChoiceField(ModelChoiceField):
         self.run_validators(value)
         return qs
 
-    def _check_values(self, value):
+    def _check_values(self, value: Iterable[Any]) -> QuerySet:
         """
         Given a list of possible PK values, return a QuerySet of the
         corresponding objects. Raise a ValidationError if a given value is
@@ -1697,7 +1760,7 @@ class ModelMultipleChoiceField(ModelChoiceField):
                 )
         return qs
 
-    def prepare_value(self, value):
+    def prepare_value(self, value: Any) -> Any:
         if (
             hasattr(value, "__iter__")
             and not isinstance(value, str)
@@ -1707,7 +1770,7 @@ class ModelMultipleChoiceField(ModelChoiceField):
             return [prepare_value(v) for v in value]
         return super().prepare_value(value)
 
-    def has_changed(self, initial, data):
+    def has_changed(self, initial: Any, data: Any) -> bool:
         if self.disabled:
             return False
         if initial is None:
@@ -1721,7 +1784,7 @@ class ModelMultipleChoiceField(ModelChoiceField):
         return data_set != initial_set
 
 
-def modelform_defines_fields(form_class):
+def modelform_defines_fields(form_class: Type[BaseForm]) -> bool:
     return hasattr(form_class, "_meta") and (
         form_class._meta.fields is not None or form_class._meta.exclude is not None
     )
