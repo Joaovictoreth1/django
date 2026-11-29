@@ -18,6 +18,7 @@ from django.contrib.gis.geos import (
     Polygon,
     fromstr,
 )
+from django.core.exceptions import SuspiciousOperation
 from django.core.files.temp import NamedTemporaryFile
 from django.core.management import call_command
 from django.db import DatabaseError, NotSupportedError, connection
@@ -25,6 +26,7 @@ from django.db.models import F, OuterRef, Subquery
 from django.test import SimpleTestCase, TestCase, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 
+from ..data.invalid.external_crs import EXTERNAL_CRS_FIXTURES
 from ..data.rasters.textrasters import JSON_RASTER
 from ..utils import cannot_save_multipoint, skipUnlessGISLookup
 from .models import (
@@ -45,7 +47,7 @@ from .models import (
 
 
 class GeoModelTest(TestCase):
-    fixtures = ["initial"]
+    fixtures = ["geoapp_initial"]
 
     def test_fixtures(self):
         "Testing geographic model initialization from fixtures."
@@ -357,7 +359,7 @@ class ValidationTests(SimpleTestCase):
 
 
 class GeoLookupTest(TestCase):
-    fixtures = ["initial"]
+    fixtures = ["geoapp_initial"]
 
     @skipUnlessGISLookup("disjoint")
     def test_disjoint_lookup(self):
@@ -735,6 +737,19 @@ class GeoLookupTest(TestCase):
         )
         self.assertEqual(qs.get(), multifields)
 
+
+class GeoLookupUnsafeTests(TestCase):
+    def test_lookup_rejects_external_crs(self):
+        msg = "GeoJSON input specified an external CRS."
+        for name, payload in EXTERNAL_CRS_FIXTURES.items():
+            with (
+                self.subTest(fixture=name),
+                self.assertRaisesMessage(SuspiciousOperation, msg),
+                # GDAL does not log a failed network request.
+                self.assertNoLogs("django.contrib.gis"),
+            ):
+                State.objects.filter(poly__intersects=payload)
+
     def test_lookup_rejects_writing_or_fetching_rasters(self):
         """
         GDALRaster enables write mode in the following cases even when the
@@ -810,7 +825,7 @@ class GeoLookupTest(TestCase):
             State.objects.filter(poly__intersects=value)
 
         message = str(ctx.exception)
-        self.assertIn("… <trimmed 5003 bytes string>", message)
+        self.assertIn("… <trimmed 907 chars out of 5003>", message)
         self.assertNotIn("x" * 4097, message)
 
     def test_lookup_allows_geos_geometry_string(self):
@@ -830,7 +845,7 @@ class GeoLookupTest(TestCase):
 
 class GeoQuerySetTest(TestCase):
     # TODO: GeoQuerySet is removed, organize these test better.
-    fixtures = ["initial"]
+    fixtures = ["geoapp_initial"]
 
     @skipUnlessDBFeature("supports_extent_aggr")
     def test_extent(self):
@@ -940,18 +955,26 @@ class GeoQuerySetTest(TestCase):
             name="Forney",
         )
         tx = Country.objects.get(name="Texas").mpoly
-        # Tolerance is greater than distance between Forney and Dallas, that's
-        # why Dallas is ignored.
+        # Tolerance is greater than the distance between Forney and Dallas, so
+        # either one may be ignored.
         forney_houston = GEOSGeometry(
             "MULTIPOINT(-95.363151 29.763374, -96.467222 32.751389)",
             srid=4326,
         )
+        forney_houston.normalize()
+        dallas_houston = GEOSGeometry(
+            "MULTIPOINT(-95.363151 29.763374, -96.801611 32.782057)",
+            srid=4326,
+        )
+        dallas_houston.normalize()
+        result = City.objects.filter(point__within=tx).aggregate(
+            Union("point", tolerance=32000),
+        )["point__union"]
+        result.normalize()
         self.assertIs(
-            forney_houston.equals_exact(
-                City.objects.filter(point__within=tx).aggregate(
-                    Union("point", tolerance=32000),
-                )["point__union"],
-                tolerance=10e-6,
+            any(
+                expected.equals_exact(result, tolerance=10e-6)
+                for expected in (forney_houston, dallas_houston)
             ),
             True,
         )

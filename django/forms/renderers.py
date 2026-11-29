@@ -7,7 +7,6 @@ from django.conf import settings
 # Renamed import to avoid shadowing the DjangoTemplates renderer class below
 from django.template.backends.django import DjangoTemplates as DjangoTemplatesBackend
 from django.template.loader import get_template
-from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
 
 
@@ -60,7 +59,7 @@ class EngineMixin:
         """Fetch the template directly from the configured engine."""
         return self.engine.get_template(template_name)
 
-    @cached_property
+    @functools.cached_property
     def engine(self) -> Any:
         """
         Configure and return the template engine backend instance.
@@ -90,7 +89,7 @@ class Jinja2(EngineMixin, BaseRenderer):
     django/forms/jinja2 and from apps' 'jinja2' directory.
     """
 
-    @cached_property
+    @functools.cached_property
     def backend(self) -> Type[Any]:
         # Local import to prevent hard dependency on Jinja2
         # Renamed locally to avoid shadowing the Jinja2 class
