@@ -1,11 +1,28 @@
 import re
 from functools import cached_property
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Union,
+)
 
 from django.core.exceptions import ValidationError
-from django.forms.utils import RenderableFieldMixin, pretty_name
-from django.forms.widgets import MultiWidget, Textarea, TextInput
+from django.forms.utils import ErrorList, RenderableFieldMixin, pretty_name
+from django.forms.widgets import MultiWidget, Textarea, TextInput, Widget
 from django.utils.html import format_html, html_safe
 from django.utils.translation import gettext_lazy as _
+
+if TYPE_CHECKING:
+    from django.forms.fields import Field
+    from django.forms.forms import BaseForm
+    from django.forms.renderers import BaseRenderer
+    from django.utils.functional import Promise
 
 __all__ = ("BoundField",)
 
@@ -13,7 +30,7 @@ __all__ = ("BoundField",)
 class BoundField(RenderableFieldMixin):
     "A Field plus data"
 
-    def __init__(self, form, field, name):
+    def __init__(self, form: "BaseForm", field: "Field", name: str) -> None:
         self.form = form
         self.field = field
         self.name = name
@@ -28,7 +45,7 @@ class BoundField(RenderableFieldMixin):
         self.renderer = form.renderer
 
     @cached_property
-    def subwidgets(self):
+    def subwidgets(self) -> List["BoundWidget"]:
         """
         Most widgets yield a single subwidget, but others like RadioSelect and
         CheckboxSelectMultiple produce one subwidget for each choice.
@@ -46,17 +63,19 @@ class BoundField(RenderableFieldMixin):
             )
         ]
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         # BoundField evaluates to True even if it doesn't have subwidgets.
         return True
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator["BoundWidget"]:
         return iter(self.subwidgets)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.subwidgets)
 
-    def __getitem__(self, idx):
+    def __getitem__(
+        self, idx: Union[int, slice]
+    ) -> Union["BoundWidget", List["BoundWidget"]]:
         # Prevent unnecessary reevaluation when accessing BoundField's attrs
         # from templates.
         if not isinstance(idx, (int, slice)):
@@ -67,7 +86,7 @@ class BoundField(RenderableFieldMixin):
         return self.subwidgets[idx]
 
     @property
-    def errors(self):
+    def errors(self) -> ErrorList:
         """
         Return an ErrorList (empty if there are no errors) for this field.
         """
@@ -76,13 +95,18 @@ class BoundField(RenderableFieldMixin):
         )
 
     @property
-    def template_name(self):
+    def template_name(self) -> str:
         return self.field.template_name or self.form.renderer.field_template_name
 
-    def get_context(self):
+    def get_context(self) -> Dict[str, Any]:
         return {"field": self}
 
-    def as_widget(self, widget=None, attrs=None, only_initial=False):
+    def as_widget(
+        self,
+        widget: Optional[Widget] = None,
+        attrs: Optional[Dict[str, Any]] = None,
+        only_initial: bool = False,
+    ) -> str:
         """
         Render the field by rendering the passed widget, adding any HTML
         attributes passed as attrs. If a widget isn't specified, use the
@@ -112,18 +136,18 @@ class BoundField(RenderableFieldMixin):
             renderer=self.form.renderer,
         )
 
-    def as_text(self, attrs=None, **kwargs):
+    def as_text(self, attrs: Optional[Dict[str, Any]] = None, **kwargs: Any) -> str:
         """
         Return a string of HTML for representing this as an
         <input type="text">.
         """
         return self.as_widget(TextInput(), attrs, **kwargs)
 
-    def as_textarea(self, attrs=None, **kwargs):
+    def as_textarea(self, attrs: Optional[Dict[str, Any]] = None, **kwargs: Any) -> str:
         """Return a string of HTML for representing this as a <textarea>."""
         return self.as_widget(Textarea(), attrs, **kwargs)
 
-    def as_hidden(self, attrs=None, **kwargs):
+    def as_hidden(self, attrs: Optional[Dict[str, Any]] = None, **kwargs: Any) -> str:
         """
         Return a string of HTML for representing this as an
         <input type="hidden">.
@@ -131,13 +155,13 @@ class BoundField(RenderableFieldMixin):
         return self.as_widget(self.field.hidden_widget(), attrs, **kwargs)
 
     @property
-    def data(self):
+    def data(self) -> Any:
         """
         Return the data for this BoundField, or None if it wasn't given.
         """
         return self.form._widget_data_value(self.field.widget, self.html_name)
 
-    def value(self):
+    def value(self) -> Any:
         """
         Return the value for this BoundField, using the initial value if
         the form is not bound or the data otherwise.
@@ -147,7 +171,7 @@ class BoundField(RenderableFieldMixin):
             data = self.field.bound_data(self.data, data)
         return self.field.prepare_value(data)
 
-    def _has_changed(self):
+    def _has_changed(self) -> bool:
         field = self.field
         if field.show_hidden_initial:
             hidden_widget = field.hidden_widget()
@@ -164,7 +188,13 @@ class BoundField(RenderableFieldMixin):
             initial_value = self.initial
         return field.has_changed(initial_value, self.data)
 
-    def label_tag(self, contents=None, attrs=None, label_suffix=None, tag=None):
+    def label_tag(
+        self,
+        contents: Optional[Union[str, "Promise"]] = None,
+        attrs: Optional[Mapping[str, Any]] = None,
+        label_suffix: Optional[Union[str, "Promise"]] = None,
+        tag: Optional[str] = None,
+    ) -> str:
         """
         Wrap the given contents in a <label>, if the field has an ID attribute.
         contents should be mark_safe'd to avoid HTML escaping. If contents
@@ -209,7 +239,12 @@ class BoundField(RenderableFieldMixin):
         }
         return self.form.render(self.form.template_name_label, context)
 
-    def legend_tag(self, contents=None, attrs=None, label_suffix=None):
+    def legend_tag(
+        self,
+        contents: Optional[Union[str, "Promise"]] = None,
+        attrs: Optional[Mapping[str, Any]] = None,
+        label_suffix: Optional[Union[str, "Promise"]] = None,
+    ) -> str:
         """
         Wrap the given contents in a <legend>, if the field has an ID
         attribute. Contents should be mark_safe'd to avoid HTML escaping. If
@@ -221,7 +256,9 @@ class BoundField(RenderableFieldMixin):
         """
         return self.label_tag(contents, attrs, label_suffix, tag="legend")
 
-    def css_classes(self, extra_classes=None):
+    def css_classes(
+        self, extra_classes: Optional[Union[str, Iterable[str]]] = None
+    ) -> str:
         """
         Return a string of space-separated CSS classes for this field.
         """
@@ -235,12 +272,12 @@ class BoundField(RenderableFieldMixin):
         return " ".join(extra_classes)
 
     @property
-    def is_hidden(self):
+    def is_hidden(self) -> bool:
         """Return True if this BoundField's widget is hidden."""
         return self.field.widget.is_hidden
 
     @property
-    def auto_id(self):
+    def auto_id(self) -> str:
         """
         Calculate and return the ID attribute for this BoundField, if the
         associated Form has specified auto_id. Return an empty string
@@ -254,7 +291,7 @@ class BoundField(RenderableFieldMixin):
         return ""
 
     @property
-    def id_for_label(self):
+    def id_for_label(self) -> str:
         """
         Wrapper around the field widget's `id_for_label` method.
         Useful, for example, for focusing on this field regardless of whether
@@ -265,10 +302,12 @@ class BoundField(RenderableFieldMixin):
         return widget.id_for_label(id_)
 
     @cached_property
-    def initial(self):
+    def initial(self) -> Any:
         return self.form.get_initial_for_field(self.field, self.name)
 
-    def build_widget_attrs(self, attrs, widget=None):
+    def build_widget_attrs(
+        self, attrs: Mapping[str, Any], widget: Optional[Widget] = None
+    ) -> Dict[str, Any]:
         widget = widget or self.field.widget
         attrs = dict(attrs)  # Copy attrs to avoid modifying the argument.
         if (
@@ -302,7 +341,7 @@ class BoundField(RenderableFieldMixin):
         return attrs
 
     @property
-    def aria_describedby(self):
+    def aria_describedby(self) -> Optional[str]:
         # Preserve aria-describedby set on the widget.
         if self.field.widget.attrs.get("aria-describedby"):
             return None
@@ -315,13 +354,13 @@ class BoundField(RenderableFieldMixin):
         return " ".join(aria_describedby)
 
     @property
-    def widget_type(self):
+    def widget_type(self) -> str:
         return re.sub(
             r"widget$|input$", "", self.field.widget.__class__.__name__.lower()
         )
 
     @property
-    def use_fieldset(self):
+    def use_fieldset(self) -> bool:
         """
         Return the value of this BoundField widget's use_fieldset attribute.
         """
@@ -343,28 +382,30 @@ class BoundWidget:
     {% endfor %}
     """
 
-    def __init__(self, parent_widget, data, renderer):
+    def __init__(
+        self, parent_widget: Widget, data: Dict[str, Any], renderer: "BaseRenderer"
+    ) -> None:
         self.parent_widget = parent_widget
         self.data = data
         self.renderer = renderer
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.tag(wrap_label=True)
 
-    def tag(self, wrap_label=False):
+    def tag(self, wrap_label: bool = False) -> str:
         context = {"widget": {**self.data, "wrap_label": wrap_label}}
         return self.parent_widget._render(self.template_name, context, self.renderer)
 
     @property
-    def template_name(self):
+    def template_name(self) -> Optional[str]:
         if "template_name" in self.data:
             return self.data["template_name"]
         return self.parent_widget.template_name
 
     @property
-    def id_for_label(self):
+    def id_for_label(self) -> Optional[str]:
         return self.data["attrs"].get("id")
 
     @property
-    def choice_label(self):
+    def choice_label(self) -> Any:
         return self.data["label"]
