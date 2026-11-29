@@ -1,5 +1,6 @@
 from django.db import models
 from django.test import TestCase
+from django.test.utils import isolate_apps
 
 from .models import (
     Book,
@@ -290,6 +291,29 @@ class CustomManagerTests(TestCase):
             lambda c: c.first_name,
             ordered=False,
         )
+
+    @isolate_apps("custom_managers")
+    def test_m2m_related_manager_init_args(self):
+        class ManagerWithArguments(models.Manager):
+            def __init__(self, label, *, number):
+                super().__init__()
+                self.label = label
+                self.number = number
+
+        class Record(models.Model):
+            links = models.ManyToManyField(
+                "self", symmetrical=False, related_name="linked_by"
+            )
+            objects = ManagerWithArguments("default", number=1)
+            alternate = ManagerWithArguments("alternate", number=2)
+
+        record = Record(pk=1)
+        for relation in ("links", "linked_by"):
+            with self.subTest(relation=relation):
+                manager = getattr(record, relation)
+                self.assertEqual((manager.label, manager.number), ("default", 1))
+                manager = manager(manager="alternate")
+                self.assertEqual((manager.label, manager.number), ("alternate", 2))
 
     def test_removal_through_default_fk_related_manager(self, bulk=True):
         bugs = FunPerson.objects.create(
