@@ -1,23 +1,25 @@
 import json
 from collections import UserList
+from datetime import datetime
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple, Union
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.forms.renderers import get_default_renderer
+from django.forms.renderers import BaseRenderer, get_default_renderer
 from django.utils import timezone
 from django.utils.html import escape, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 
-def pretty_name(name):
+def pretty_name(name: Optional[str]) -> str:
     """Convert 'first_name' to 'First name'."""
     if not name:
         return ""
     return name.replace("_", " ").capitalize()
 
 
-def flatatt(attrs):
+def flatatt(attrs: Mapping[str, Any]) -> str:
     """
     Convert a dictionary of attributes to a single string.
     The returned string will contain a leading space followed by key="value",
@@ -43,12 +45,17 @@ def flatatt(attrs):
 
 
 class RenderableMixin:
-    def get_context(self):
+    def get_context(self) -> Dict[str, Any]:
         raise NotImplementedError(
             "Subclasses of RenderableMixin must provide a get_context() method."
         )
 
-    def render(self, template_name=None, context=None, renderer=None):
+    def render(
+        self,
+        template_name: Optional[str] = None,
+        context: Optional[Dict[str, Any]] = None,
+        renderer: Optional[BaseRenderer] = None,
+    ) -> str:
         renderer = renderer or self.renderer
         template = template_name or self.template_name
         context = context or self.get_context()
@@ -59,20 +66,20 @@ class RenderableMixin:
 
 
 class RenderableFieldMixin(RenderableMixin):
-    def as_field_group(self):
+    def as_field_group(self) -> str:
         return self.render()
 
-    def as_hidden(self):
+    def as_hidden(self) -> str:
         raise NotImplementedError(
             "Subclasses of RenderableFieldMixin must provide an as_hidden() method."
         )
 
-    def as_widget(self):
+    def as_widget(self) -> str:
         raise NotImplementedError(
             "Subclasses of RenderableFieldMixin must provide an as_widget() method."
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Render this field as an HTML widget."""
         if self.field.show_hidden_initial:
             return self.as_widget() + self.as_hidden(only_initial=True)
@@ -82,31 +89,31 @@ class RenderableFieldMixin(RenderableMixin):
 
 
 class RenderableFormMixin(RenderableMixin):
-    def as_p(self):
+    def as_p(self) -> str:
         """Render as <p> elements."""
         return self.render(self.template_name_p)
 
-    def as_table(self):
+    def as_table(self) -> str:
         """Render as <tr> elements excluding the surrounding <table> tag."""
         return self.render(self.template_name_table)
 
-    def as_ul(self):
+    def as_ul(self) -> str:
         """Render as <li> elements excluding the surrounding <ul> tag."""
         return self.render(self.template_name_ul)
 
-    def as_div(self):
+    def as_div(self) -> str:
         """Render as <div> elements."""
         return self.render(self.template_name_div)
 
 
 class RenderableErrorMixin(RenderableMixin):
-    def as_json(self, escape_html=False):
+    def as_json(self, escape_html: bool = False) -> str:
         return json.dumps(self.get_json_data(escape_html))
 
-    def as_text(self):
+    def as_text(self) -> str:
         return self.render(self.template_name_text)
 
-    def as_ul(self):
+    def as_ul(self) -> str:
         return self.render(self.template_name_ul)
 
 
@@ -121,17 +128,21 @@ class ErrorDict(dict, RenderableErrorMixin):
     template_name_text = "django/forms/errors/dict/text.txt"
     template_name_ul = "django/forms/errors/dict/ul.html"
 
-    def __init__(self, *args, renderer=None, **kwargs):
+    def __init__(
+        self, *args: Any, renderer: Optional[BaseRenderer] = None, **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
         self.renderer = renderer or get_default_renderer()
 
-    def as_data(self):
+    def as_data(self) -> Dict[str, List[ValidationError]]:
         return {f: e.as_data() for f, e in self.items()}
 
-    def get_json_data(self, escape_html=False):
+    def get_json_data(
+        self, escape_html: bool = False
+    ) -> Dict[str, List[Dict[str, Any]]]:
         return {f: e.get_json_data(escape_html) for f, e in self.items()}
 
-    def get_context(self):
+    def get_context(self) -> Dict[str, Any]:
         return {
             "errors": self.items(),
             "error_class": "errorlist",
@@ -147,7 +158,13 @@ class ErrorList(UserList, list, RenderableErrorMixin):
     template_name_text = "django/forms/errors/list/text.txt"
     template_name_ul = "django/forms/errors/list/ul.html"
 
-    def __init__(self, initlist=None, error_class=None, renderer=None, field_id=None):
+    def __init__(
+        self,
+        initlist: Optional[Iterable[Any]] = None,
+        error_class: Optional[str] = None,
+        renderer: Optional[BaseRenderer] = None,
+        field_id: Optional[str] = None,
+    ) -> None:
         super().__init__(initlist)
 
         if error_class is None:
@@ -157,16 +174,16 @@ class ErrorList(UserList, list, RenderableErrorMixin):
         self.renderer = renderer or get_default_renderer()
         self.field_id = field_id
 
-    def as_data(self):
+    def as_data(self) -> List[ValidationError]:
         return ValidationError(self.data).error_list
 
-    def copy(self):
+    def copy(self) -> "ErrorList":
         copy = super().copy()
         copy.error_class = self.error_class
         copy.renderer = self.renderer
         return copy
 
-    def get_json_data(self, escape_html=False):
+    def get_json_data(self, escape_html: bool = False) -> List[Dict[str, Any]]:
         errors = []
         for error in self.as_data():
             message = next(iter(error))
@@ -178,28 +195,28 @@ class ErrorList(UserList, list, RenderableErrorMixin):
             )
         return errors
 
-    def get_context(self):
+    def get_context(self) -> Dict[str, Any]:
         return {
             "errors": self,
             "error_class": self.error_class,
         }
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return repr(list(self))
 
-    def __contains__(self, item):
+    def __contains__(self, item: object) -> bool:
         return item in list(self)
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return list(self) == other
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: Union[int, slice]) -> Any:
         error = self.data[i]
         if isinstance(error, ValidationError):
             return next(iter(error))
         return error
 
-    def __reduce_ex__(self, *args, **kwargs):
+    def __reduce_ex__(self, *args: Any, **kwargs: Any) -> Tuple[Any, ...]:
         # The `list` reduce function returns an iterator as the fourth element
         # that is normally used for repopulating. Since we only inherit from
         # `list` for `isinstance` backward compatibility (Refs #17413) we
@@ -212,7 +229,7 @@ class ErrorList(UserList, list, RenderableErrorMixin):
 # Utilities for time zone support in DateTimeField et al.
 
 
-def from_current_timezone(value):
+def from_current_timezone(value: Optional[datetime]) -> Optional[datetime]:
     """
     When time zone support is enabled, convert naive datetimes
     entered in the current time zone to aware datetimes.
@@ -236,7 +253,7 @@ def from_current_timezone(value):
     return value
 
 
-def to_current_timezone(value):
+def to_current_timezone(value: Optional[datetime]) -> Optional[datetime]:
     """
     When time zone support is enabled, convert aware datetimes
     to naive datetimes in the current time zone for display.
