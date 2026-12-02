@@ -1,4 +1,4 @@
-from typing import Any, Callable, Dict, Iterable, List, Optional, Type, Union
+from functools import cached_property
 
 from django.core.exceptions import ValidationError
 from django.forms.fields import BooleanField, IntegerField
@@ -6,25 +6,24 @@ from django.forms.forms import Form
 from django.forms.renderers import get_default_renderer
 from django.forms.utils import ErrorList, RenderableFormMixin
 from django.forms.widgets import CheckboxInput, HiddenInput, NumberInput
-from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
 
 __all__ = ("BaseFormSet", "formset_factory", "all_valid")
 
 # special field names
-TOTAL_FORM_COUNT: str = "TOTAL_FORMS"
-INITIAL_FORM_COUNT: str = "INITIAL_FORMS"
-MIN_NUM_FORM_COUNT: str = "MIN_NUM_FORMS"
-MAX_NUM_FORM_COUNT: str = "MAX_NUM_FORMS"
-ORDERING_FIELD_NAME: str = "ORDER"
-DELETION_FIELD_NAME: str = "DELETE"
+TOTAL_FORM_COUNT = "TOTAL_FORMS"
+INITIAL_FORM_COUNT = "INITIAL_FORMS"
+MIN_NUM_FORM_COUNT = "MIN_NUM_FORMS"
+MAX_NUM_FORM_COUNT = "MAX_NUM_FORMS"
+ORDERING_FIELD_NAME = "ORDER"
+DELETION_FIELD_NAME = "DELETE"
 
 # default minimum number of forms in a formset
-DEFAULT_MIN_NUM: int = 0
+DEFAULT_MIN_NUM = 0
 
 # default maximum number of forms in a formset, to prevent memory exhaustion
-DEFAULT_MAX_NUM: int = 1000
+DEFAULT_MAX_NUM = 1000
 
 
 class ManagementForm(Form):
@@ -42,7 +41,7 @@ class ManagementForm(Form):
     MIN_NUM_FORMS = IntegerField(required=False, widget=HiddenInput)
     MAX_NUM_FORMS = IntegerField(required=False, widget=HiddenInput)
 
-    def clean(self) -> Dict[str, Any]:
+    def clean(self):
         cleaned_data = super().clean()
         # When the management form is invalid, we don't know how many forms
         # were submitted.
@@ -56,9 +55,9 @@ class BaseFormSet(RenderableFormMixin):
     A collection of instances of the same Form class.
     """
 
-    deletion_widget: Type[Any] = CheckboxInput
-    ordering_widget: Type[Any] = NumberInput
-    default_error_messages: Dict[str, Any] = {
+    deletion_widget = CheckboxInput
+    ordering_widget = NumberInput
+    default_error_messages = {
         "missing_management_form": _(
             "ManagementForm data is missing or has been tampered with. Missing fields: "
             "%(field_names)s. You may need to file a bug report if the issue persists."
@@ -75,34 +74,22 @@ class BaseFormSet(RenderableFormMixin):
         ),
     }
 
-    template_name_div: str = "django/forms/formsets/div.html"
-    template_name_p: str = "django/forms/formsets/p.html"
-    template_name_table: str = "django/forms/formsets/table.html"
-    template_name_ul: str = "django/forms/formsets/ul.html"
-    
-    # These will be set by formset_factory
-    form: Type[Form]
-    extra: int
-    can_order: bool
-    can_delete: bool
-    can_delete_extra: bool
-    min_num: int
-    max_num: int
-    absolute_max: int
-    validate_min: bool
-    validate_max: bool
+    template_name_div = "django/forms/formsets/div.html"
+    template_name_p = "django/forms/formsets/p.html"
+    template_name_table = "django/forms/formsets/table.html"
+    template_name_ul = "django/forms/formsets/ul.html"
 
     def __init__(
         self,
-        data: Optional[Dict[str, Any]] = None,
-        files: Optional[Dict[str, Any]] = None,
-        auto_id: str = "id_%s",
-        prefix: Optional[str] = None,
-        initial: Optional[List[Dict[str, Any]]] = None,
-        error_class: Type[ErrorList] = ErrorList,
-        form_kwargs: Optional[Dict[str, Any]] = None,
-        error_messages: Optional[Dict[str, str]] = None,
-    ) -> None:
+        data=None,
+        files=None,
+        auto_id="id_%s",
+        prefix=None,
+        initial=None,
+        error_class=ErrorList,
+        form_kwargs=None,
+        error_messages=None,
+    ):
         self.is_bound = data is not None or files is not None
         self.prefix = prefix or self.get_default_prefix()
         self.auto_id = auto_id
@@ -111,12 +98,10 @@ class BaseFormSet(RenderableFormMixin):
         self.initial = initial
         self.form_kwargs = form_kwargs or {}
         self.error_class = error_class
-        self._errors: Optional[List[ErrorList]] = None
-        self._non_form_errors: Optional[ErrorList] = None
-        
-        # Renderer configuration
-        self.form_renderer = getattr(self, 'renderer', None)
-        self.renderer = self.form_renderer or get_default_renderer()
+        self._errors = None
+        self._non_form_errors = None
+        self.form_renderer = self.renderer
+        self.renderer = self.renderer or get_default_renderer()
 
         messages = {}
         for cls in reversed(type(self).__mro__):
@@ -125,25 +110,25 @@ class BaseFormSet(RenderableFormMixin):
             messages.update(error_messages)
         self.error_messages = messages
 
-    def __iter__(self) -> Iterable[Form]:
+    def __iter__(self):
         """Yield the forms in the order they should be rendered."""
         return iter(self.forms)
 
-    def __getitem__(self, index: int) -> Form:
+    def __getitem__(self, index):
         """Return the form at the given index, based on the rendering order."""
         return self.forms[index]
 
-    def __len__(self) -> int:
+    def __len__(self):
         return len(self.forms)
 
-    def __bool__(self) -> bool:
+    def __bool__(self):
         """
         Return True since all formsets have a management form which is not
         included in the length.
         """
         return True
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         if self._errors is None:
             is_valid = "Unknown"
         else:
@@ -160,7 +145,7 @@ class BaseFormSet(RenderableFormMixin):
         )
 
     @cached_property
-    def management_form(self) -> ManagementForm:
+    def management_form(self):
         """Return the ManagementForm instance for this FormSet."""
         if self.is_bound:
             form = ManagementForm(
@@ -177,40 +162,35 @@ class BaseFormSet(RenderableFormMixin):
                 initial={
                     TOTAL_FORM_COUNT: self.total_form_count(),
                     INITIAL_FORM_COUNT: self.initial_form_count(),
-                    MIN_NUM_FORM_COUNT: getattr(self, 'min_num', 0),
-                    MAX_NUM_FORM_COUNT: getattr(self, 'max_num', 1000),
+                    MIN_NUM_FORM_COUNT: self.min_num,
+                    MAX_NUM_FORM_COUNT: self.max_num,
                 },
                 renderer=self.renderer,
             )
         return form
 
-    def total_form_count(self) -> int:
+    def total_form_count(self):
         """Return the total number of forms in this FormSet."""
         if self.is_bound:
             # return absolute_max if it is lower than the actual total form
             # count in the data; this is DoS protection to prevent clients
             # from forcing the server to instantiate arbitrary numbers of
             # forms
-            absolute_max = getattr(self, 'absolute_max', 2000)
             return min(
-                self.management_form.cleaned_data[TOTAL_FORM_COUNT], absolute_max
+                self.management_form.cleaned_data[TOTAL_FORM_COUNT], self.absolute_max
             )
         else:
             initial_forms = self.initial_form_count()
-            min_num = getattr(self, 'min_num', 0)
-            max_num = getattr(self, 'max_num', 1000)
-            extra = getattr(self, 'extra', 1)
-            
-            total_forms = max(initial_forms, min_num) + extra
+            total_forms = max(initial_forms, self.min_num) + self.extra
             # Allow all existing related objects/inlines to be displayed,
             # but don't allow extra beyond max_num.
-            if initial_forms > max_num >= 0:
+            if initial_forms > self.max_num >= 0:
                 total_forms = initial_forms
-            elif total_forms > max_num >= 0:
-                total_forms = max_num
+            elif total_forms > self.max_num >= 0:
+                total_forms = self.max_num
         return total_forms
 
-    def initial_form_count(self) -> int:
+    def initial_form_count(self):
         """Return the number of forms that are required in this FormSet."""
         if self.is_bound:
             return self.management_form.cleaned_data[INITIAL_FORM_COUNT]
@@ -220,7 +200,7 @@ class BaseFormSet(RenderableFormMixin):
         return initial_forms
 
     @cached_property
-    def forms(self) -> List[Form]:
+    def forms(self):
         """Instantiate forms at first property access."""
         # DoS protection is included in total_form_count()
         return [
@@ -228,7 +208,7 @@ class BaseFormSet(RenderableFormMixin):
             for i in range(self.total_form_count())
         ]
 
-    def get_form_kwargs(self, index: Optional[int]) -> Dict[str, Any]:
+    def get_form_kwargs(self, index):
         """
         Return additional keyword arguments for each individual formset form.
 
@@ -237,7 +217,7 @@ class BaseFormSet(RenderableFormMixin):
         """
         return self.form_kwargs.copy()
 
-    def _construct_form(self, i: int, **kwargs: Any) -> Form:
+    def _construct_form(self, i, **kwargs):
         """Instantiate and return the i-th form instance in a formset."""
         defaults = {
             "auto_id": self.auto_id,
@@ -259,7 +239,7 @@ class BaseFormSet(RenderableFormMixin):
                 pass
         # Allow extra forms to be empty, unless they're part of
         # the minimum forms.
-        if i >= self.initial_form_count() and i >= getattr(self, 'min_num', 0):
+        if i >= self.initial_form_count() and i >= self.min_num:
             defaults["empty_permitted"] = True
         defaults.update(kwargs)
         form = self.form(**defaults)
@@ -267,17 +247,17 @@ class BaseFormSet(RenderableFormMixin):
         return form
 
     @property
-    def initial_forms(self) -> List[Form]:
+    def initial_forms(self):
         """Return a list of all the initial forms in this formset."""
         return self.forms[: self.initial_form_count()]
 
     @property
-    def extra_forms(self) -> List[Form]:
+    def extra_forms(self):
         """Return a list of all the extra forms in this formset."""
         return self.forms[self.initial_form_count() :]
 
     @property
-    def empty_form(self) -> Form:
+    def empty_form(self):
         form_kwargs = {
             **self.get_form_kwargs(None),
             "auto_id": self.auto_id,
@@ -291,7 +271,7 @@ class BaseFormSet(RenderableFormMixin):
         return form
 
     @property
-    def cleaned_data(self) -> List[Dict[str, Any]]:
+    def cleaned_data(self):
         """
         Return a list of form.cleaned_data dicts for every form in self.forms.
         """
@@ -302,9 +282,9 @@ class BaseFormSet(RenderableFormMixin):
         return [form.cleaned_data for form in self.forms]
 
     @property
-    def deleted_forms(self) -> List[Form]:
+    def deleted_forms(self):
         """Return a list of forms that have been marked for deletion."""
-        if not self.is_valid() or not getattr(self, 'can_delete', False):
+        if not self.is_valid() or not self.can_delete:
             return []
         # construct _deleted_form_indexes which is just a list of form indexes
         # that have had their deletion widget set to True
@@ -319,12 +299,12 @@ class BaseFormSet(RenderableFormMixin):
         return [self.forms[i] for i in self._deleted_form_indexes]
 
     @property
-    def ordered_forms(self) -> List[Form]:
+    def ordered_forms(self):
         """
         Return a list of form in the order specified by the incoming data.
         Raise an AttributeError if ordering is not allowed.
         """
-        if not self.is_valid() or not getattr(self, 'can_order', False):
+        if not self.is_valid() or not self.can_order:
             raise AttributeError(
                 "'%s' object has no attribute 'ordered_forms'" % self.__class__.__name__
             )
@@ -339,7 +319,7 @@ class BaseFormSet(RenderableFormMixin):
                 if i >= self.initial_form_count() and not form.has_changed():
                     continue
                 # don't add data marked for deletion to self.ordered_data
-                if getattr(self, 'can_delete', False) and self._should_delete_form(form):
+                if self.can_delete and self._should_delete_form(form):
                     continue
                 self._ordering.append((i, form.cleaned_data[ORDERING_FIELD_NAME]))
             # After we're done populating self._ordering, sort it.
@@ -348,7 +328,7 @@ class BaseFormSet(RenderableFormMixin):
             # a comparison value makes it so we can leave ordering fields
             # blank.
 
-            def compare_ordering_key(k: tuple) -> tuple:
+            def compare_ordering_key(k):
                 if k[1] is None:
                     return (1, 0)  # +infinity, larger than any number
                 return (0, k[1])
@@ -359,18 +339,18 @@ class BaseFormSet(RenderableFormMixin):
         return [self.forms[i[0]] for i in self._ordering]
 
     @classmethod
-    def get_default_prefix(cls) -> str:
+    def get_default_prefix(cls):
         return "form"
 
     @classmethod
-    def get_deletion_widget(cls) -> Type[Any]:
+    def get_deletion_widget(cls):
         return cls.deletion_widget
 
     @classmethod
-    def get_ordering_widget(cls) -> Type[Any]:
+    def get_ordering_widget(cls):
         return cls.ordering_widget
 
-    def non_form_errors(self) -> ErrorList:
+    def non_form_errors(self):
         """
         Return an ErrorList of errors that aren't associated with a particular
         form -- i.e., from formset.clean(). Return an empty ErrorList if there
@@ -381,40 +361,40 @@ class BaseFormSet(RenderableFormMixin):
         return self._non_form_errors
 
     @property
-    def errors(self) -> List[ErrorList]:
+    def errors(self):
         """Return a list of form.errors for every form in self.forms."""
         if self._errors is None:
             self.full_clean()
         return self._errors
 
-    def total_error_count(self) -> int:
+    def total_error_count(self):
         """Return the number of errors across all forms in the formset."""
         return len(self.non_form_errors()) + sum(
             len(form_errors) for form_errors in self.errors
         )
 
-    def _should_delete_form(self, form: Form) -> bool:
+    def _should_delete_form(self, form):
         """Return whether or not the form was marked for deletion."""
         return form.cleaned_data.get(DELETION_FIELD_NAME, False)
 
-    def is_valid(self) -> bool:
+    def is_valid(self):
         """Return True if every form in self.forms is valid."""
         if not self.is_bound:
             return False
         # Accessing errors triggers a full clean the first time only.
         self.errors
-        # List comprehension ensures is_valid() is called for all forms, 
-        # avoiding generator short-circuiting so that all errors are populated.
+        # List comprehension ensures is_valid() is called for all forms.
+        # Forms due to be deleted shouldn't cause the formset to be invalid.
         forms_valid = all(
             [
                 form.is_valid()
                 for form in self.forms
-                if not (getattr(self, 'can_delete', False) and self._should_delete_form(form))
+                if not (self.can_delete and self._should_delete_form(form))
             ]
         )
         return forms_valid and not self.non_form_errors()
 
-    def full_clean(self) -> None:
+    def full_clean(self):
         """
         Clean all of self.data and populate self._errors and
         self._non_form_errors.
@@ -448,29 +428,29 @@ class BaseFormSet(RenderableFormMixin):
             # Accessing errors calls full_clean() if necessary.
             # _should_delete_form() requires cleaned_data.
             form_errors = form.errors
-            if getattr(self, 'can_delete', False) and self._should_delete_form(form):
+            if self.can_delete and self._should_delete_form(form):
                 continue
             self._errors.append(form_errors)
         try:
             if (
-                getattr(self, 'validate_max', False)
-                and self.total_form_count() - len(self.deleted_forms) > getattr(self, 'max_num', 1000)
+                self.validate_max
+                and self.total_form_count() - len(self.deleted_forms) > self.max_num
             ) or self.management_form.cleaned_data[
                 TOTAL_FORM_COUNT
-            ] > getattr(self, 'absolute_max', 2000):
+            ] > self.absolute_max:
                 raise ValidationError(
-                    self.error_messages["too_many_forms"] % {"num": getattr(self, 'max_num', 1000)},
+                    self.error_messages["too_many_forms"] % {"num": self.max_num},
                     code="too_many_forms",
                 )
             if (
-                getattr(self, 'validate_min', False)
+                self.validate_min
                 and self.total_form_count()
                 - len(self.deleted_forms)
                 - empty_forms_count
-                < getattr(self, 'min_num', 0)
+                < self.min_num
             ):
                 raise ValidationError(
-                    self.error_messages["too_few_forms"] % {"num": getattr(self, 'min_num', 0)},
+                    self.error_messages["too_few_forms"] % {"num": self.min_num},
                     code="too_few_forms",
                 )
             # Give self.clean() a chance to do cross-form validation.
@@ -482,7 +462,7 @@ class BaseFormSet(RenderableFormMixin):
                 renderer=self.renderer,
             )
 
-    def clean(self) -> None:
+    def clean(self):
         """
         Hook for doing any extra formset-wide cleaning after Form.clean() has
         been called on every form. Any ValidationError raised by this method
@@ -491,14 +471,14 @@ class BaseFormSet(RenderableFormMixin):
         """
         pass
 
-    def has_changed(self) -> bool:
+    def has_changed(self):
         """Return True if data in any form differs from initial."""
         return any(form.has_changed() for form in self)
 
-    def add_fields(self, form: Form, index: Optional[int]) -> None:
+    def add_fields(self, form, index):
         """A hook for adding extra fields on to each form instance."""
         initial_form_count = self.initial_form_count()
-        if getattr(self, 'can_order', False):
+        if self.can_order:
             # Only pre-fill the ordering field for initial forms.
             if index is not None and index < initial_form_count:
                 form.fields[ORDERING_FIELD_NAME] = IntegerField(
@@ -513,8 +493,8 @@ class BaseFormSet(RenderableFormMixin):
                     required=False,
                     widget=self.get_ordering_widget(),
                 )
-        if getattr(self, 'can_delete', False) and (
-            getattr(self, 'can_delete_extra', False) or (index is not None and index < initial_form_count)
+        if self.can_delete and (
+            self.can_delete_extra or (index is not None and index < initial_form_count)
         ):
             form.fields[DELETION_FIELD_NAME] = BooleanField(
                 label=_("Delete"),
@@ -522,10 +502,10 @@ class BaseFormSet(RenderableFormMixin):
                 widget=self.get_deletion_widget(),
             )
 
-    def add_prefix(self, index: Union[int, str]) -> str:
+    def add_prefix(self, index):
         return "%s-%s" % (self.prefix, index)
 
-    def is_multipart(self) -> bool:
+    def is_multipart(self):
         """
         Return True if the formset needs to be multipart, i.e. it
         has FileInput, or False otherwise.
@@ -536,7 +516,7 @@ class BaseFormSet(RenderableFormMixin):
             return self.empty_form.is_multipart()
 
     @property
-    def media(self) -> Any:
+    def media(self):
         # All the forms on a FormSet are the same, so you only need to
         # interrogate the first form for media.
         if self.forms:
@@ -545,27 +525,27 @@ class BaseFormSet(RenderableFormMixin):
             return self.empty_form.media
 
     @property
-    def template_name(self) -> str:
+    def template_name(self):
         return self.renderer.formset_template_name
 
-    def get_context(self) -> Dict[str, Any]:
+    def get_context(self):
         return {"formset": self}
 
 
 def formset_factory(
-    form: Type[Form],
-    formset: Type[BaseFormSet] = BaseFormSet,
-    extra: int = 1,
-    can_order: bool = False,
-    can_delete: bool = False,
-    max_num: Optional[int] = None,
-    validate_max: bool = False,
-    min_num: Optional[int] = None,
-    validate_min: bool = False,
-    absolute_max: Optional[int] = None,
-    can_delete_extra: bool = True,
-    renderer: Optional[Any] = None,
-) -> Type[BaseFormSet]:
+    form,
+    formset=BaseFormSet,
+    extra=1,
+    can_order=False,
+    can_delete=False,
+    max_num=None,
+    validate_max=False,
+    min_num=None,
+    validate_min=False,
+    absolute_max=None,
+    can_delete_extra=True,
+    renderer=None,
+):
     """Return a FormSet for the given form class."""
     if min_num is None:
         min_num = DEFAULT_MIN_NUM
@@ -599,8 +579,7 @@ def formset_factory(
     return type(formset_name, (formset,), attrs)
 
 
-def all_valid(formsets: Iterable[BaseFormSet]) -> bool:
+def all_valid(formsets):
     """Validate every formset and return True if all are valid."""
-    # List comprehension ensures is_valid() is called for all formsets,
-    # preventing short-circuiting so errors are gathered for each set.
+    # List comprehension ensures is_valid() is called for all formsets.
     return all([formset.is_valid() for formset in formsets])

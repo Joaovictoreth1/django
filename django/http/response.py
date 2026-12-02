@@ -9,6 +9,7 @@ import time
 import warnings
 from contextlib import aclosing
 from email.header import Header
+from functools import cached_property
 from http.client import responses
 from typing import (
     Any, AsyncIterable, AsyncIterator, Callable, Dict, Iterable,
@@ -28,7 +29,6 @@ from django.utils.asyncio import maybe_aclosing
 from django.utils.datastructures import CaseInsensitiveMapping
 from django.utils.deprecation import RemovedInDjango2029Warning
 from django.utils.encoding import iri_to_uri
-from django.utils.functional import cached_property
 from django.utils.http import (
     MAX_URL_REDIRECT_LENGTH,
     content_disposition_header,
@@ -307,18 +307,20 @@ class HttpResponseBase:
         self, key: str, path: str = "/", domain: Optional[str] = None, samesite: Optional[str] = None
     ) -> None:
         # Browsers can ignore the Set-Cookie header if the cookie doesn't use
-        # the secure flag and:
-        # - the cookie name starts with "__Host-" or "__Secure-", or
+        # the secure flag and either:
+        # - the cookie name starts with "__Host-", "__Secure-", or "__Http-"
         # - the samesite is "none".
-        secure = key.startswith(("__Secure-", "__Host-")) or (
+        secure = key.startswith(("__Secure-", "__Host-", "__Http-")) or (
             samesite and samesite.lower() == "none"
         )
+        httponly = key.startswith(("__Http-", "__Host-Http-"))
         self.set_cookie(
             key,
             max_age=0,
             path=path,
             domain=domain,
             secure=secure,
+            httponly=httponly,
             expires="Thu, 01 Jan 1970 00:00:00 GMT",
             samesite=samesite,
         )
