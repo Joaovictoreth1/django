@@ -2885,6 +2885,14 @@ app or per model. The following can:
 * ``search_form.html``
 * ``submit_line.html``
 
+.. versionchanged:: 6.2
+
+    In ``submit_line.html``, override ``submit_save``, ``submit_save_as_new``,
+    ``submit_save_and_add_another``, ``submit_save_and_continue``,
+    ``submit_close``, or ``submit_delete`` to customize a single control
+    without replacing the others. When replacing a control, preserve its
+    visibility condition (for example, ``{% if show_save %}``).
+
 For those templates that cannot be overridden in this way, you may still
 override them for your entire project by placing the new version in your
 ``templates/admin`` directory. This is particularly useful to create custom 404

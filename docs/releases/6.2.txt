@@ -124,7 +124,8 @@ Minor features
 :mod:`django.contrib.admin`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* The admin's ``submit_line.html`` template now provides
+  :ref:`blocks for individual controls <admin-templates-overridden-per-app-or-model>`.
 
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
