@@ -926,6 +926,26 @@ class SetupDatabasesTests(unittest.TestCase):
                 tested_connections["default"].settings_dict["NAME"], old_name
             )
 
+    def test_destroy_test_db_restores_db_name_before_delete(self):
+        test_name = "test_example"
+        old_name = "example"
+        tested_connections = db.ConnectionHandler(
+            {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": test_name}}
+        )
+        connection = tested_connections["default"]
+
+        def destroy(name, verbosity):
+            self.assertEqual(name, test_name)
+            self.assertEqual(connection.settings_dict["NAME"], old_name)
+
+        with (
+            mock.patch.object(settings, "DATABASES", tested_connections.settings),
+            mock.patch.object(
+                connection.creation, "_destroy_test_db", side_effect=destroy
+            ),
+        ):
+            connection.creation.destroy_test_db(old_name, verbosity=0)
+
     def test_serialization(self):
         tested_connections = db.ConnectionHandler(
             {
