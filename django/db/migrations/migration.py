@@ -1,4 +1,5 @@
 import re
+from contextlib import contextmanager
 
 from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.transaction import atomic
@@ -100,7 +101,7 @@ class Migration:
         Return the resulting project state for efficient reuse by following
         Migrations.
         """
-        for operation in self.operations:
+        for index, operation in enumerate(self.operations, start=1):
             # If this operation cannot be represented as SQL, place a comment
             # there instead
             if collect_sql:
@@ -120,18 +121,19 @@ class Migration:
             atomic_operation = operation.atomic or (
                 self.atomic and operation.atomic is not False
             )
-            if not schema_editor.atomic_migration and atomic_operation:
-                # Force a transaction on a non-transactional-DDL backend or an
-                # atomic operation inside a non-atomic migration.
-                with atomic(schema_editor.connection.alias):
+            with self._annotate_operation_error(index, operation):
+                if not schema_editor.atomic_migration and atomic_operation:
+                    # Force a transaction on a non-transactional-DDL backend
+                    # or for an atomic operation inside a non-atomic migration.
+                    with atomic(schema_editor.connection.alias):
+                        operation.database_forwards(
+                            self.app_label, schema_editor, old_state, project_state
+                        )
+                else:
+                    # Normal behavior
                     operation.database_forwards(
                         self.app_label, schema_editor, old_state, project_state
                     )
-            else:
-                # Normal behavior
-                operation.database_forwards(
-                    self.app_label, schema_editor, old_state, project_state
-                )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
         return project_state
@@ -153,7 +155,7 @@ class Migration:
         to_run = []
         new_state = project_state
         # Phase 1
-        for operation in self.operations:
+        for index, operation in enumerate(self.operations, start=1):
             # If it's irreversible, error out
             if not operation.reversible:
                 raise IrreversibleError(
@@ -164,10 +166,10 @@ class Migration:
             new_state = new_state.clone()
             old_state = new_state.clone()
             operation.state_forwards(self.app_label, new_state)
-            to_run.insert(0, (operation, old_state, new_state))
+            to_run.append((index, operation, old_state, new_state))
 
         # Phase 2
-        for operation, to_state, from_state in to_run:
+        for index, operation, to_state, from_state in reversed(to_run):
             if collect_sql:
                 schema_editor.collected_sql.append("--")
                 schema_editor.collected_sql.append("-- %s" % operation.describe())
@@ -181,21 +183,32 @@ class Migration:
             atomic_operation = operation.atomic or (
                 self.atomic and operation.atomic is not False
             )
-            if not schema_editor.atomic_migration and atomic_operation:
-                # Force a transaction on a non-transactional-DDL backend or an
-                # atomic operation inside a non-atomic migration.
-                with atomic(schema_editor.connection.alias):
+            with self._annotate_operation_error(index, operation):
+                if not schema_editor.atomic_migration and atomic_operation:
+                    # Force a transaction on a non-transactional-DDL backend
+                    # or for an atomic operation inside a non-atomic migration.
+                    with atomic(schema_editor.connection.alias):
+                        operation.database_backwards(
+                            self.app_label, schema_editor, from_state, to_state
+                        )
+                else:
+                    # Normal behavior
                     operation.database_backwards(
                         self.app_label, schema_editor, from_state, to_state
                     )
-            else:
-                # Normal behavior
-                operation.database_backwards(
-                    self.app_label, schema_editor, from_state, to_state
-                )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
         return project_state
+
+    @contextmanager
+    def _annotate_operation_error(self, index, operation):
+        try:
+            yield
+        except Exception as exc:
+            exc.add_note(
+                f"Migration {self}, operation {index}: {type(operation).__name__}"
+            )
+            raise
 
     def suggest_name(self):
         """
