@@ -1679,6 +1679,31 @@ class ModelStateTests(SimpleTestCase):
         state = ModelState.from_model(ModelWithCustomBase)
         self.assertEqual(state.bases, (models.Model,))
 
+    def test_render_does_not_inherit_new_fields_from_mixin(self):
+        class Mixin(models.Model):
+            added_later = models.IntegerField(null=True)
+
+            class Meta:
+                abstract = True
+
+            def method(self):
+                return self.pk
+
+        state = ProjectState()
+        state.add_model(
+            ModelState(
+                "migrations",
+                "HistoricalModel",
+                [("id", models.AutoField(primary_key=True))],
+                bases=(Mixin, models.Model),
+            )
+        )
+        historical = state.apps.get_model("migrations", "HistoricalModel")
+        self.assertEqual(
+            [field.name for field in historical._meta.local_fields], ["id"]
+        )
+        self.assertEqual(historical(pk=1).method(), 1)
+
     def test_bound_field_sanity_check(self):
         field = models.CharField(max_length=1)
         field.model = models.Model
