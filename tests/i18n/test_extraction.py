@@ -1151,6 +1151,34 @@ class NoSettingsExtractionTests(AdminScriptTestCase):
         self.assertNoOutput(out)
 
 
+class PoFileUpdateTests(SimpleTestCase):
+    def test_update_does_not_overwrite_concurrent_edit(self):
+        command = MakeMessagesCommand()
+        command.domain = "django"
+        command.verbosity = 0
+        command.no_obsolete = False
+        with tempfile.TemporaryDirectory() as tmpdir:
+            potfile = Path(tmpdir, "django.pot")
+            pofile = Path(tmpdir, LOCALE, "LC_MESSAGES", "django.po")
+            pofile.parent.mkdir(parents=True)
+            pofile.write_text("Original\n", encoding="utf-8")
+
+            def merge(args):
+                pofile.write_text("External edit\n", encoding="utf-8")
+                Path(args[-2]).write_text("Merged\n", encoding="utf-8")
+                return "", "", 0
+
+            with (
+                mock.patch(
+                    "django.core.management.commands.makemessages.popen_wrapper",
+                    side_effect=merge,
+                ),
+                self.assertRaisesMessage(CommandError, "changed while makemessages"),
+            ):
+                command.write_po_file(potfile, LOCALE)
+            self.assertEqual(pofile.read_text(encoding="utf-8"), "External edit\n")
+
+
 class UnchangedPoExtractionTests(ExtractorTests):
     work_subdir = "unchanged"
 
