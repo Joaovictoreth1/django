@@ -168,6 +168,12 @@ class Template:
     def _render(self, context):
         return self.nodelist.render(context)
 
+    def _check_engine(self, context):
+        if self.engine is not context.render_context.template.engine:
+            raise TemplateSyntaxError(
+                "Both templates must come from the same template engine."
+            )
+
     def render(self, context):
         "Display stage -- can be called many times"
         with context.render_context.push_state(self):

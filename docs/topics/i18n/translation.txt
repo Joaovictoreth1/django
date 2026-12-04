@@ -1389,6 +1389,12 @@ Setting ``prefix_default_language`` to ``False`` removes the prefix from the
 default language (:setting:`LANGUAGE_CODE`). This can be useful when adding
 translations to existing site so that the current URLs won't change.
 
+.. versionchanged:: 6.2
+
+    If a URL starts with an unsupported language variant, such as ``en-us``,
+    :class:`~django.middleware.locale.LocaleMiddleware` redirects to the
+    supported fallback language's URL if that URL matches a pattern.
+
 Example URL patterns::
 
     from django.conf.urls.i18n import i18n_patterns

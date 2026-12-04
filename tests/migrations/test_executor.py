@@ -35,6 +35,28 @@ class ExecutorTests(MigrationTestBase):
         "django.contrib.contenttypes",
     ]
 
+    def test_failed_operation_identifies_migration(self):
+        migration = migrations.Migration("0001_example", "migrations")
+        migration.operations = [
+            migrations.RunSQL(migrations.RunSQL.noop, migrations.RunSQL.noop),
+            migrations.RunSQL("SELECT 1", "SELECT 1"),
+        ]
+        for method in (migration.apply, migration.unapply):
+            for collect_sql in (False, True):
+                with self.subTest(method=method.__name__, collect_sql=collect_sql):
+                    with (
+                        connection.schema_editor(collect_sql=collect_sql) as editor,
+                        mock.patch.object(
+                            editor, "execute", side_effect=ValueError("Invalid SQL")
+                        ),
+                        self.assertRaisesMessage(ValueError, "Invalid SQL") as cm,
+                    ):
+                        method(ProjectState(), editor, collect_sql=collect_sql)
+                    self.assertEqual(
+                        getattr(cm.exception, "__notes__", []),
+                        ["Migration migrations.0001_example, operation 2: RunSQL"],
+                    )
+
     @override_settings(MIGRATION_MODULES={"migrations": "migrations.test_migrations"})
     def test_run(self):
         """

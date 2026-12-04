@@ -126,9 +126,20 @@ class Fieldset:
         return "collapse" in self.classes
 
     def __iter__(self):
-        for field in self.fields:
+        for fields in self.fields:
+            if isinstance(fields, str) or not hasattr(fields, "__iter__"):
+                fields = (fields,)
+            fields = [
+                field
+                for field in fields
+                if field not in self.form.base_fields
+                or field in self.form.fields
+                or field in self.readonly_fields
+            ]
+            if not fields:
+                continue
             yield Fieldline(
-                self.form, field, self.readonly_fields, model_admin=self.model_admin
+                self.form, fields, self.readonly_fields, model_admin=self.model_admin
             )
 
 

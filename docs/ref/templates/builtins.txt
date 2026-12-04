@@ -291,6 +291,11 @@ This tag can be used in two ways:
   parent template. If the variable evaluates to a ``Template`` object,
   Django will use that object as the parent template.
 
+.. versionchanged:: 6.2
+
+    A compiled parent template must come from the same template engine as the
+    child template.
+
 See :ref:`template-inheritance` for more information.
 
 Normally the template name is relative to the template loader's root directory.
@@ -825,6 +830,11 @@ the variable ``template_name``:
 
 The variable may also be any object with a ``render()`` method that accepts a
 context. This allows you to reference a compiled ``Template`` in your context.
+
+.. versionchanged:: 6.2
+
+    A compiled Django template must come from the same template engine as the
+    template that includes it.
 
 Additionally, the variable may be an iterable of template names, in which case
 the first that can be loaded will be used, as per

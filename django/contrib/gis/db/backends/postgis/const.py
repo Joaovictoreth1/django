@@ -61,3 +61,4 @@ STRUCT_SIZE = {
 # https://trac.osgeo.org/postgis/wiki/WKTRaster/RFC/RFC1_V0SerialFormat#Pixeltypeandstorageflag
 BANDTYPE_PIXTYPE_MASK = 0x0F
 BANDTYPE_FLAG_HASNODATA = 1 << 6
+BANDTYPE_FLAG_OFFLINE = 1 << 7

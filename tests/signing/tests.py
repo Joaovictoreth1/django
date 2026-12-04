@@ -226,6 +226,24 @@ class TestSigner(SimpleTestCase):
 
 
 class TestTimestampSigner(SimpleTestCase):
+    def test_loads_with_timestamp(self):
+        value = {"message": "hello" * 100}
+        with freeze_time(123456789):
+            signed = signing.dumps(value, compress=True)
+
+        with freeze_time(123456800):
+            self.assertEqual(
+                signing.loads_with_timestamp(signed, max_age=11),
+                (
+                    datetime.datetime.fromtimestamp(123456789, datetime.UTC),
+                    value,
+                ),
+            )
+            with self.assertRaises(signing.SignatureExpired):
+                signing.loads_with_timestamp(signed, max_age=10)
+            with self.assertRaises(signing.BadSignature):
+                signing.loads_with_timestamp(signed + "x")
+
     def test_timestamp_signer(self):
         value = "hello"
         with freeze_time(123456789):

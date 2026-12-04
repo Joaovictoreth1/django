@@ -319,11 +319,14 @@ class IfNode(Node):
     def nodelist(self):
         return NodeList(self)
 
+    def evaluate_condition(self, condition, context):
+        return condition.eval(context)
+
     def render(self, context):
         for condition, nodelist in self.conditions_nodelists:
             if condition is not None:  # if / elif clause
                 try:
-                    match = condition.eval(context)
+                    match = self.evaluate_condition(condition, context)
                 except VariableDoesNotExist:
                     match = None
             else:  # else clause

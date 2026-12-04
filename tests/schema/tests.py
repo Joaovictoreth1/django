@@ -70,6 +70,7 @@ from django.db.models.indexes import IndexExpression
 from django.db.transaction import TransactionManagementError, atomic
 from django.test import TransactionTestCase, skipIfDBFeature, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext, isolate_apps, register_lookup
+from django.utils import timezone
 
 from .fields import CustomManyToManyField, InheritedManyToManyField, MediumBlobField
 from .models import (
@@ -5033,6 +5034,16 @@ class SchemaTests(TransactionTestCase):
             editor.alter_field(
                 AuthorWithDefaultHeight, old_field, new_field, strict=True
             )
+
+    def test_alter_datetime_field_from_auto_now_add_to_default(self):
+        with connection.schema_editor() as editor:
+            editor.create_model(BookWithoutAuthor)
+        old_field = DateTimeField(auto_now_add=True)
+        old_field.set_attributes_from_name("pub_date")
+        new_field = DateTimeField(default=timezone.now)
+        new_field.set_attributes_from_name("pub_date")
+        with connection.schema_editor() as editor, self.assertNumQueries(0):
+            editor.alter_field(BookWithoutAuthor, old_field, new_field, strict=True)
 
     @skipUnlessDBFeature("supports_foreign_keys")
     def test_alter_field_fk_attributes_noop(self):

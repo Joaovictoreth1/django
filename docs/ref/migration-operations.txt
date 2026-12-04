@@ -363,6 +363,12 @@ match the operation's place in the project history, and the second is an
 instance of :class:`SchemaEditor
 <django.db.backends.base.schema.BaseDatabaseSchemaEditor>`.
 
+.. versionchanged:: 6.2
+
+    The schema editor's ``verbosity`` attribute exposes the :cli:`migrate`
+    command's :option:`--verbosity` level to these callables. It defaults to
+    ``1`` when no level is provided.
+
 The ``reverse_code`` argument is called when unapplying migrations. This
 callable should undo what is done in the ``code`` callable so that the
 migration is reversible. If ``reverse_code`` is ``None`` (the default), the

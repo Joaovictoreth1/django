@@ -137,6 +137,28 @@ class TruncatedUnorderedListTests(SimpleTestCase):
 class AdminTemplateTagsTest(AdminViewBasicTestCase):
     request_factory = RequestFactory()
 
+    def test_submit_line_can_override_only_save_button(self):
+        source = (
+            '{% extends "admin/submit_line.html" %}'
+            "{% block submit_save %}"
+            '{% if show_save %}<input type="submit" name="_save" value="Publish">'
+            "{% endif %}"
+            "{% endblock %}"
+        )
+        for show_save in (True, False):
+            with self.subTest(show_save=show_save):
+                rendered = template.Template(source).render(
+                    template.Context(
+                        {
+                            "show_save": show_save,
+                            "show_save_as_new": True,
+                        }
+                    )
+                )
+                self.assertEqual('value="Publish"' in rendered, show_save)
+                self.assertNotIn('value="Save"', rendered)
+                self.assertIn('name="_saveasnew"', rendered)
+
     def test_submit_row(self):
         """
         submit_row template tag should pass whole context.

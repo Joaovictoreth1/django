@@ -247,6 +247,14 @@ class SetLanguageTests(TestCase):
         )
         self.assertRedirects(response, "/en/translated/")
 
+    @modify_settings(MIDDLEWARE={"append": "django.middleware.locale.LocaleMiddleware"})
+    @override_settings(LANGUAGE_CODE="en")
+    def test_setlang_from_different_language_than_active(self):
+        response = self.client.post(
+            "/i18n/setlang/", {"language": "en", "next": "/nl/vertaald/?q=test"}
+        )
+        self.assertRedirects(response, "/en/translated/?q=test")
+
 
 @override_settings(ROOT_URLCONF="view_tests.urls")
 class I18NViewTests(SimpleTestCase):

@@ -124,7 +124,8 @@ Minor features
 :mod:`django.contrib.admin`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* The admin's ``submit_line.html`` template now provides
+  :ref:`blocks for individual controls <admin-templates-overridden-per-app-or-model>`.
 
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -186,7 +187,8 @@ Minor features
 :mod:`django.contrib.syndication`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* Relative :ref:`enclosure URLs <feed-enclosures>` in RSS and Atom feeds are
+  now resolved against the feed URL.
 
 Asynchronous views
 ~~~~~~~~~~~~~~~~~~
@@ -258,7 +260,9 @@ Generic Views
 Internationalization
 ~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* :class:`~django.middleware.locale.LocaleMiddleware` now redirects URLs with
+  unsupported language variants to the corresponding fallback language URL
+  when it matches a pattern.
 
 Logging
 ~~~~~~~
@@ -284,12 +288,19 @@ Management Commands
 Migrations
 ~~~~~~~~~~
 
-* ...
+* When a migration's database operation fails, the exception traceback now
+  includes the migration name and the operation's position and type.
+
+* The schema editor passed to
+  :class:`~django.db.migrations.operations.RunPython` callables now exposes
+  the :cli:`migrate` command's :option:`--verbosity` level via its
+  ``verbosity`` attribute.
 
 Models
 ~~~~~~
 
-* ...
+* The :attr:`.ManyToManyField.through` option now supports app label and model
+  name placeholders on abstract models.
 
 Requests and Responses
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -299,7 +310,8 @@ Requests and Responses
 Security
 ~~~~~~~~
 
-* ...
+* The new :func:`django.core.signing.loads_with_timestamp` function returns the
+  signing timestamp along with the decoded object.
 
 Serialization
 ~~~~~~~~~~~~~
@@ -404,6 +416,15 @@ You can temporarily restore the previous parsing behavior by setting
 :setting:`OPTIONS <TEMPLATES-OPTIONS>`. Remove the option once your templates
 are updated. This transitional option is deprecated and will be removed in
 Django 2029.
+
+Compiled templates from different engines
+-----------------------------------------
+
+Passing a compiled Django template to :ttag:`extends`, :ttag:`include`, or
+:meth:`~django.template.Library.inclusion_tag` now raises
+:exc:`~django.template.TemplateSyntaxError` if the templates come from
+different engines. Pass a template name instead to resolve it with the current
+engine, or compile both templates with the same engine.
 
 Database backend API
 --------------------
