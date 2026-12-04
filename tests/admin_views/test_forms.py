@@ -1,3 +1,4 @@
+from django.contrib.admin import AdminSite, ModelAdmin
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.admin.helpers import AdminForm
 from django.contrib.auth.models import User
@@ -28,6 +29,25 @@ class AdminAuthenticationFormTests(TestCase):
 
 
 class AdminFormTests(SimpleTestCase):
+    def test_fieldsets_omit_fields_removed_from_form_instance(self):
+        class CustomArticleForm(ArticleForm):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                del self.fields["date"]
+
+        form = CustomArticleForm()
+        admin_form = AdminForm(
+            form,
+            [(None, {"fields": (("date", "title"), "date", "content")})],
+            {},
+            readonly_fields=("content",),
+            model_admin=ModelAdmin(ArticleForm._meta.model, AdminSite()),
+        )
+        (fieldset,) = admin_form
+        (title,), (content,) = [list(line) for line in fieldset]
+        self.assertEqual(title.field.name, "title")
+        self.assertTrue(content.is_readonly)
+
     def test_repr(self):
         fieldsets = (
             (
