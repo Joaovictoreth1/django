@@ -52,6 +52,29 @@ class MigrateTests(MigrationTestBase):
 
     databases = {"default", "other"}
 
+    @override_settings(
+        MIGRATION_MODULES={"migrations": "migrations.test_migrations_plan"}
+    )
+    def test_run_python_receives_migrate_verbosity(self):
+        migration = importlib.import_module(
+            "migrations.test_migrations_plan.0001_initial"
+        )
+        operation = migration.Migration.operations[1]
+        verbosity_levels = []
+
+        def record_verbosity(apps, schema_editor):
+            verbosity_levels.append(schema_editor.verbosity)
+
+        with (
+            mock.patch.object(operation, "code", record_verbosity),
+            mock.patch.object(operation, "reverse_code", record_verbosity),
+        ):
+            call_command("migrate", "migrations", "0001", verbosity=0)
+            call_command(
+                "migrate", "migrations", "zero", verbosity=3, stdout=io.StringIO()
+            )
+        self.assertEqual(verbosity_levels, [0, 3])
+
     @override_settings(MIGRATION_MODULES={"migrations": "migrations.test_migrations"})
     def test_migrate(self):
         """

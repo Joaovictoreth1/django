@@ -288,6 +288,10 @@ Migrations
 * When a migration's database operation fails, the exception traceback now
   includes the migration name and the operation's position and type.
 
+* The schema editor passed to :class:`~django.db.migrations.operations.RunPython`
+  callables now exposes the :cli:`migrate` command's :option:`--verbosity`
+  level via its ``verbosity`` attribute.
+
 Models
 ~~~~~~
 
