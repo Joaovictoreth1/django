@@ -1,7 +1,10 @@
+from unittest.mock import patch
+
 from django.contrib import admin
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth.models import Permission, User
 from django.contrib.contenttypes.admin import GenericTabularInline
+from django.contrib.contenttypes.forms import generic_inlineformset_factory
 from django.contrib.contenttypes.models import ContentType
 from django.forms.formsets import DEFAULT_MAX_NUM
 from django.forms.models import ModelForm
@@ -19,6 +22,28 @@ class TestDataMixin:
         cls.superuser = User.objects.create_superuser(
             username="super", password="secret", email="super@example.com"
         )
+
+
+class GenericInlineFormSetTests(TestCase):
+    def test_model_clean_can_access_parent(self):
+        episode = Episode.objects.create(name="This Week in Django")
+        FormSet = generic_inlineformset_factory(Media, fields=["url"])
+        formset = FormSet(
+            {
+                "media-TOTAL_FORMS": "1",
+                "media-INITIAL_FORMS": "0",
+                "media-0-url": "https://example.com/podcast.mp3",
+            },
+            instance=episode,
+            prefix="media",
+        )
+
+        def clean(media):
+            self.assertEqual(media.content_object, episode)
+
+        with patch.object(Media, "clean", autospec=True, side_effect=clean) as mocked:
+            self.assertIs(formset.is_valid(), True)
+        mocked.assert_called_once()
 
 
 @override_settings(ROOT_URLCONF="generic_inline_admin.urls")
