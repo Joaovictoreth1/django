@@ -5,7 +5,7 @@ from django.contrib.sites.models import Site
 from django.contrib.syndication import views
 from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.test.utils import requires_tz_support
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -19,6 +19,7 @@ from django.utils.feedgenerator import (
 )
 from django.utils.xmlutils import UnserializableContentError
 
+from .feeds import TestSingleEnclosureAtomFeed, TestSingleEnclosureRSSFeed
 from .models import Article, Entry
 
 TZ = timezone.get_default_timezone()
@@ -290,6 +291,39 @@ class SyndicationFeedTest(FeedTestCase):
             "http://www.rssboard.org/rss-profile#element-channel-item-enclosure",
         ):
             self.client.get("/syndication/rss2/multiple-enclosure/")
+
+    def test_enclosure_urls_resolved_against_feed_url(self):
+        for feed_class in (TestSingleEnclosureRSSFeed, TestSingleEnclosureAtomFeed):
+            for url, expected in (
+                ("/media/audio.mp3", "https://example.com/media/audio.mp3"),
+                ("audio.mp3", "https://example.com/podcast/audio.mp3"),
+                ("//cdn.example.org/audio.mp3", "https://cdn.example.org/audio.mp3"),
+                (
+                    "http://cdn.example.org/audio.mp3",
+                    "http://cdn.example.org/audio.mp3",
+                ),
+            ):
+                with self.subTest(feed=feed_class.__name__, url=url):
+                    feed = feed_class()
+                    feed.feed_url = "/podcast/feed.xml"
+                    feed.item_enclosure_url = url
+                    feed.items = [self.e1]
+                    response = feed(RequestFactory().get("/podcast/", secure=True))
+                    doc = minidom.parseString(response.content)
+                    if feed_class is TestSingleEnclosureRSSFeed:
+                        enclosures = doc.getElementsByTagName("enclosure")
+                        attribute = "url"
+                    else:
+                        enclosures = [
+                            link
+                            for link in doc.getElementsByTagName("link")
+                            if link.getAttribute("rel") == "enclosure"
+                        ]
+                        attribute = "href"
+                    self.assertEqual(
+                        [enclosure.getAttribute(attribute) for enclosure in enclosures],
+                        [expected],
+                    )
 
     def test_rss091_feed(self):
         """

@@ -1,4 +1,6 @@
+from copy import copy
 from inspect import getattr_static, unwrap
+from urllib.parse import urljoin
 
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
@@ -141,6 +143,11 @@ class Feed:
 
         link = self._get_dynamic_attr("link", obj)
         link = add_domain(current_site.domain, link, request.is_secure())
+        feed_url = add_domain(
+            current_site.domain,
+            self._get_dynamic_attr("feed_url", obj) or request.path,
+            request.is_secure(),
+        )
 
         feed = self.feed_type(
             title=self._get_dynamic_attr("title", obj),
@@ -148,11 +155,7 @@ class Feed:
             link=link,
             description=self._get_dynamic_attr("description", obj),
             language=self.language or get_language(),
-            feed_url=add_domain(
-                current_site.domain,
-                self._get_dynamic_attr("feed_url", obj) or request.path,
-                request.is_secure(),
-            ),
+            feed_url=feed_url,
             author_name=self._get_dynamic_attr("author_name", obj),
             author_link=self._get_dynamic_attr("author_link", obj),
             author_email=self._get_dynamic_attr("author_email", obj),
@@ -195,7 +198,13 @@ class Feed:
                 self._get_dynamic_attr("item_link", item),
                 request.is_secure(),
             )
-            enclosures = self._get_dynamic_attr("item_enclosures", item)
+            enclosures = []
+            for enclosure in self._get_dynamic_attr("item_enclosures", item) or ():
+                url = iri_to_uri(urljoin(feed_url, enclosure.url))
+                if url != enclosure.url:
+                    enclosure = copy(enclosure)
+                    enclosure.url = url
+                enclosures.append(enclosure)
             author_name = self._get_dynamic_attr("item_author_name", item)
             if author_name is not None:
                 author_email = self._get_dynamic_attr("item_author_email", item)

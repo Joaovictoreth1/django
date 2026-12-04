@@ -186,7 +186,8 @@ Minor features
 :mod:`django.contrib.syndication`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* Relative :ref:`enclosure URLs <feed-enclosures>` in RSS and Atom feeds are
+  now resolved against the feed URL.
 
 Asynchronous views
 ~~~~~~~~~~~~~~~~~~
