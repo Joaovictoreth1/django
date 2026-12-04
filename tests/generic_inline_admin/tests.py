@@ -13,7 +13,15 @@ from django.urls import reverse
 
 from .admin import MediaInline, MediaPermanentInline, PhoneNumberInline
 from .admin import site as admin_site
-from .models import Category, Contact, Episode, EpisodePermanent, Media, PhoneNumber
+from .models import (
+    Category,
+    Contact,
+    Episode,
+    EpisodePermanent,
+    EpisodeProxy,
+    Media,
+    PhoneNumber,
+)
 
 
 class TestDataMixin:
@@ -44,6 +52,29 @@ class GenericInlineFormSetTests(TestCase):
         with patch.object(Media, "clean", autospec=True, side_effect=clean) as mocked:
             self.assertIs(formset.is_valid(), True)
         mocked.assert_called_once()
+
+    def test_proxy_content_type_is_preserved_on_save(self):
+        episode = EpisodeProxy.objects.create(name="This Week in Django")
+        FormSet = generic_inlineformset_factory(
+            Media, fields=["url"], for_concrete_model=False
+        )
+        formset = FormSet(
+            {
+                "media-TOTAL_FORMS": "1",
+                "media-INITIAL_FORMS": "0",
+                "media-0-url": "https://example.com/podcast.mp3",
+            },
+            instance=episode,
+            prefix="media",
+        )
+        self.assertIs(formset.is_valid(), True)
+        content_type = ContentType.objects.get_for_model(
+            episode, for_concrete_model=False
+        )
+        self.assertEqual(formset.forms[0].instance.content_type, content_type)
+        media = formset.save()[0]
+        media.refresh_from_db()
+        self.assertEqual(media.content_type, content_type)
 
 
 @override_settings(ROOT_URLCONF="generic_inline_admin.urls")

@@ -38,9 +38,7 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
                 queryset = self.model._default_manager
             qs = queryset.filter(
                 **{
-                    self.ct_field.name: ContentType.objects.get_for_model(
-                        self.instance, for_concrete_model=self.for_concrete_model
-                    ),
+                    self.ct_field.name: self._get_content_type(),
                     self.ct_fk_field.name: self.instance.pk,
                 }
             )
@@ -54,12 +52,14 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
     def _construct_form(self, i, **kwargs):
         form = super()._construct_form(i, **kwargs)
         if self.instance is not None and self.instance._is_pk_set():
-            content_type = ContentType.objects.get_for_model(
-                self.instance, for_concrete_model=self.for_concrete_model
-            )
-            setattr(form.instance, self.ct_field.attname, content_type.pk)
+            setattr(form.instance, self.ct_field.attname, self._get_content_type().pk)
             setattr(form.instance, self.ct_fk_field.attname, self.instance.pk)
         return form
+
+    def _get_content_type(self):
+        return ContentType.objects.get_for_model(
+            self.instance, for_concrete_model=self.for_concrete_model
+        )
 
     @classmethod
     def get_default_prefix(cls):
@@ -75,11 +75,7 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
         )
 
     def save_new(self, form, commit=True):
-        setattr(
-            form.instance,
-            self.ct_field.attname,
-            ContentType.objects.get_for_model(self.instance).pk,
-        )
+        setattr(form.instance, self.ct_field.attname, self._get_content_type().pk)
         setattr(form.instance, self.ct_fk_field.attname, self.instance.pk)
         return form.save(commit=commit)
 

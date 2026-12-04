@@ -9,6 +9,11 @@ class Episode(models.Model):
     author = models.CharField(max_length=100, blank=True)
 
 
+class EpisodeProxy(Episode):
+    class Meta:
+        proxy = True
+
+
 class Media(models.Model):
     """
     Media that can associated to any object.
