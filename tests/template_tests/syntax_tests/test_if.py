@@ -1,4 +1,5 @@
-from django.template import TemplateSyntaxError
+from django.template import Context, TemplateSyntaxError
+from django.template.base import NodeList, TextNode
 from django.template.defaulttags import IfNode
 from django.test import SimpleTestCase
 
@@ -712,6 +713,25 @@ class IfTagTests(SimpleTestCase):
 
 
 class IfNodeTests(SimpleTestCase):
+    def test_subclass_can_evaluate_its_own_conditions(self):
+        class ContextKeyIfNode(IfNode):
+            def evaluate_condition(self, condition, context):
+                return context[condition]
+
+        node = ContextKeyIfNode(
+            [
+                ("first", NodeList([TextNode("first branch")])),
+                ("second", NodeList([TextNode("second branch")])),
+                (None, NodeList([TextNode("fallback")])),
+            ]
+        )
+        self.assertEqual(
+            node.render(Context({"first": False, "second": True})), "second branch"
+        )
+        self.assertEqual(
+            node.render(Context({"first": False, "second": False})), "fallback"
+        )
+
     def test_repr(self):
         node = IfNode(conditions_nodelists=[])
         self.assertEqual(repr(node), "<IfNode>")
