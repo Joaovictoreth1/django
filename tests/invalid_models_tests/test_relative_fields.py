@@ -341,6 +341,35 @@ class RelativeFieldTests(SimpleTestCase):
         field = Group._meta.get_field("members")
         self.assertEqual(field.check(from_model=Group), [])
 
+    def test_many_to_many_through_placeholder_on_abstract_model(self):
+        class Person(models.Model):
+            pass
+
+        class AbstractGroup(models.Model):
+            members = models.ManyToManyField(
+                Person, through="%(app_label)s.%(class)sMembership", related_name="+"
+            )
+
+            class Meta:
+                abstract = True
+
+        class FirstGroup(AbstractGroup):
+            pass
+
+        class SecondGroup(AbstractGroup):
+            pass
+
+        class FirstGroupMembership(models.Model):
+            group = models.ForeignKey(FirstGroup, models.CASCADE)
+            person = models.ForeignKey(Person, models.CASCADE)
+
+        class SecondGroupMembership(models.Model):
+            group = models.ForeignKey(SecondGroup, models.CASCADE)
+            person = models.ForeignKey(Person, models.CASCADE)
+
+        self.assertIs(FirstGroup.members.through, FirstGroupMembership)
+        self.assertIs(SecondGroup.members.through, SecondGroupMembership)
+
     def test_too_many_foreign_keys_in_self_referential_model(self):
         class Person(models.Model):
             friends = models.ManyToManyField(

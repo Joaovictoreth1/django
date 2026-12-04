@@ -2110,6 +2110,13 @@ that control how the relationship functions.
     directly or a :ref:`lazy reference <lazy-relationships>` to the model
     class.
 
+    .. versionchanged:: 6.2
+
+        A lazy reference on an abstract model may use ``'%(app_label)s'`` and
+        ``'%(class)s'`` to refer to a different intermediary model for each
+        concrete subclass. Django replaces them with the subclass's app label
+        and lowercased model name, respectively.
+
     The most common use for this option is when you want to associate
     :ref:`extra data with a many-to-many relationship
     <intermediary-manytomany>`.

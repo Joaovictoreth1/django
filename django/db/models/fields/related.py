@@ -2131,6 +2131,11 @@ class ManyToManyField(RelatedField):
         #  3) The class owning the m2m field has been swapped out.
         if not cls._meta.abstract:
             if self.remote_field.through:
+                if isinstance(self.remote_field.through, str):
+                    self.remote_field.through %= {
+                        "class": cls._meta.model_name,
+                        "app_label": cls._meta.app_label,
+                    }
 
                 def resolve_through_model(_, model, field):
                     field.remote_field.through = model
