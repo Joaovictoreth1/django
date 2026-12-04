@@ -1704,6 +1704,41 @@ class ModelStateTests(SimpleTestCase):
         )
         self.assertEqual(historical(pk=1).method(), 1)
 
+    def test_render_preserves_concrete_parent_field(self):
+        class Mixin(models.Model):
+            author = models.IntegerField()
+
+            class Meta:
+                abstract = True
+
+        state = ProjectState()
+        state.add_model(
+            ModelState(
+                "migrations",
+                "Author",
+                [("id", models.AutoField(primary_key=True))],
+            )
+        )
+        state.add_model(
+            ModelState(
+                "migrations",
+                "Book",
+                [
+                    ("id", models.AutoField(primary_key=True)),
+                    ("author", models.ForeignKey("migrations.Author", models.CASCADE)),
+                ],
+            )
+        )
+        state.add_model(
+            ModelState("migrations", "Child", [], bases=("migrations.book", Mixin))
+        )
+        Author = state.apps.get_model("migrations", "Author")
+        Child = state.apps.get_model("migrations", "Child")
+        author = Author(pk=1)
+        child = Child(author_id=author.pk)
+        Child._meta.get_field("author").set_cached_value(child, author)
+        self.assertIs(child.author, author)
+
     def test_bound_field_sanity_check(self):
         field = models.CharField(max_length=1)
         field.model = models.Model
