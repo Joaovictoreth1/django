@@ -406,7 +406,7 @@ are updated. This transitional option is deprecated and will be removed in
 Django 2029.
 
 Compiled templates from different engines
-----------------------------------------
+-----------------------------------------
 
 Passing a compiled Django template to :ttag:`extends`, :ttag:`include`, or
 :meth:`~django.template.Library.inclusion_tag` now raises
