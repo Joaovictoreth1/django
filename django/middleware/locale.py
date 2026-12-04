@@ -5,6 +5,8 @@ from django.middleware import MiddlewareMixin
 from django.urls import get_script_prefix, is_valid_path
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
+from django.utils.encoding import escape_uri_path
+from django.utils.http import escape_leading_slashes
 
 
 class LocaleMiddleware(MiddlewareMixin):
@@ -45,34 +47,48 @@ class LocaleMiddleware(MiddlewareMixin):
             prefixed_default_language,
         ) = is_language_prefix_patterns_used(urlconf)
 
-        if (
-            response.status_code == 404
-            and not language_from_path
-            and i18n_patterns_used
-            and prefixed_default_language
-        ):
-            # Maybe the language code is missing in the URL? Try adding the
-            # language prefix and redirecting to that URL.
-            language_path = "/%s%s" % (language, request.path_info)
-            path_valid = is_valid_path(language_path, urlconf)
-            path_needs_slash = not path_valid and (
-                settings.APPEND_SLASH
-                and not language_path.endswith("/")
-                and is_valid_path("%s/" % language_path, urlconf)
-            )
+        if response.status_code == 404 and i18n_patterns_used:
+            path_info = request.path_info
+            language_path = None
+            if language_from_path:
+                # Replace an unsupported variant with its fallback language.
+                path_language, separator, rest = path_info[1:].partition("/")
+                if path_language != language:
+                    prefix = (
+                        f"/{language}"
+                        if prefixed_default_language
+                        or language != settings.LANGUAGE_CODE
+                        else ""
+                    )
+                    language_path = f"{prefix}{separator}{rest}"
+            elif prefixed_default_language:
+                # Try adding a missing language prefix.
+                prefix = f"/{language}"
+                language_path = f"/{language}{path_info}"
 
+            path_valid = language_path and is_valid_path(language_path, urlconf)
+            path_needs_slash = (
+                language_path
+                and not path_valid
+                and settings.APPEND_SLASH
+                and not language_path.endswith("/")
+                and is_valid_path(f"{language_path}/", urlconf)
+            )
             if path_valid or path_needs_slash:
                 script_prefix = get_script_prefix()
-                # Insert language after the script prefix and before the
-                # rest of the URL
-                language_url = request.get_full_path(
+                url_path = request.get_full_path_info(
                     force_append_slash=path_needs_slash
-                ).replace(script_prefix, "%s%s/" % (script_prefix, language), 1)
-                # Redirect to the language-specific URL as detected by
-                # get_language_from_request(). HTTP caches may cache this
-                # redirect, so add the Vary header.
+                )
+                if language_from_path:
+                    url_path = url_path.removeprefix(
+                        escape_uri_path(f"/{path_language}")
+                    )
+                language_url = escape_leading_slashes(
+                    f"{script_prefix.rstrip('/')}{prefix}{url_path}"
+                )
                 redirect = self.response_redirect_class(language_url)
-                patch_vary_headers(redirect, ("Accept-Language", "Cookie"))
+                if not language_from_path:
+                    patch_vary_headers(redirect, ("Accept-Language", "Cookie"))
                 return redirect
 
         if not (i18n_patterns_used and language_from_path):

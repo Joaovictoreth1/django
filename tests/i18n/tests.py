@@ -2023,6 +2023,14 @@ class TestLanguageInfo(SimpleTestCase):
     ROOT_URLCONF="i18n.urls",
 )
 class LocaleMiddlewareTests(TestCase):
+    @override_settings(
+        LANGUAGE_CODE="en", LANGUAGES=[("en", "English"), ("fr", "French")]
+    )
+    def test_fallback_language_redirect(self):
+        response = self.client.get("/en-us/simple/?next=example")
+        self.assertRedirects(response, "/en/simple/?next=example")
+        self.assertEqual(self.client.get("/en-us/missing/").status_code, 404)
+
     def test_streaming_response(self):
         # Regression test for #5241
         response = self.client.get("/fr/streaming/")
@@ -2046,6 +2054,9 @@ class LocaleMiddlewareTests(TestCase):
     LANGUAGE_CODE="en",
 )
 class UnprefixedDefaultLanguageTests(SimpleTestCase):
+    def test_fallback_language_redirect(self):
+        self.assertRedirects(self.client.get("/fr-ca/simple/"), "/fr/simple/")
+
     def test_default_lang_without_prefix(self):
         """
         With i18n_patterns(..., prefix_default_language=False), the default
