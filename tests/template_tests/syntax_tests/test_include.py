@@ -287,6 +287,12 @@ class IncludeTests(SimpleTestCase):
         output = outer_tmpl.render(ctx)
         self.assertEqual(output, "This worked!")
 
+    def test_include_template_from_different_engine(self):
+        template = Engine().from_string("{% include child %}")
+        child = Engine().from_string("child")
+        with self.assertRaisesMessage(TemplateSyntaxError, "same template engine"):
+            template.render(Context({"child": child}))
+
     def test_include_template_iterable(self):
         engine = Engine.get_default()
         outer_temp = engine.from_string("{% include var %}")

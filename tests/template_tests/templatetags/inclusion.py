@@ -1,7 +1,7 @@
 from django.template import Engine, Library
 
-engine = Engine(app_dirs=True)
 register = Library()
+engine = Engine(app_dirs=True, libraries={"inclusion": __name__})
 
 
 @register.inclusion_tag("inclusion.html")

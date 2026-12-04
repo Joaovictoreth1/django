@@ -1,4 +1,4 @@
-from django.template import NodeList, TemplateSyntaxError
+from django.template import Context, Engine, NodeList, TemplateSyntaxError
 from django.template.base import Node
 from django.template.loader_tags import ExtendsNode
 from django.test import SimpleTestCase
@@ -455,6 +455,12 @@ class InheritanceTests(SimpleTestCase):
 
 
 class ExtendsNodeTests(SimpleTestCase):
+    def test_extends_template_from_different_engine(self):
+        template = Engine().from_string("{% extends parent %}")
+        parent = Engine().from_string("parent")
+        with self.assertRaisesMessage(TemplateSyntaxError, "same template engine"):
+            template.render(Context({"parent": parent}))
+
     def test_extends_node_repr(self):
         extends_node = ExtendsNode(
             nodelist=NodeList([]),

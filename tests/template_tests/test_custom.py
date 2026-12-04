@@ -722,6 +722,13 @@ class InclusionTagTests(TagTestCase):
             def inclusion_tag_takes_context_without_params():
                 return {}
 
+    def test_inclusion_tag_template_from_different_engine(self):
+        template = self.engine.from_string(
+            "{% load inclusion %}{% inclusion_no_params_from_template %}"
+        )
+        with self.assertRaisesMessage(TemplateSyntaxError, "same template engine"):
+            template.render(Context())
+
     def test_inclusion_tags_from_template(self):
         c = Context({"value": 42})
 
@@ -786,7 +793,7 @@ class InclusionTagTests(TagTestCase):
         ]
 
         for entry in templates:
-            t = self.engine.from_string(entry[0])
+            t = inclusion.engine.from_string(entry[0])
             self.assertEqual(t.render(c), entry[1])
 
     def test_inclusion_tag_registration(self):

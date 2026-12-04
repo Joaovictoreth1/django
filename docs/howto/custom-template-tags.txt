@@ -759,6 +759,9 @@ Alternatively it is possible to register the inclusion tag using a
 
 ...when first creating the function.
 
+The template instance must come from the same template engine as the template
+that uses the inclusion tag.
+
 Sometimes, your inclusion tags might require a large number of arguments,
 making it a pain for template authors to pass in all the arguments and remember
 their order. To solve this, Django provides a ``takes_context`` option for

@@ -405,6 +405,15 @@ You can temporarily restore the previous parsing behavior by setting
 are updated. This transitional option is deprecated and will be removed in
 Django 2029.
 
+Compiled templates from different engines
+----------------------------------------
+
+Passing a compiled Django template to :ttag:`extends`, :ttag:`include`, or
+:meth:`~django.template.Library.inclusion_tag` now raises
+:exc:`~django.template.TemplateSyntaxError` if the templates come from
+different engines. Pass a template name instead to resolve it with the current
+engine, or compile both templates with the same engine.
+
 Database backend API
 --------------------
 
