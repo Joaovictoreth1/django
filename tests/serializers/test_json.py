@@ -134,6 +134,17 @@ class JsonSerializerTestCase(SerializersTestBase, TestCase):
         with self.assertRaisesMessage(DeserializationError, expected):
             list(serializers.deserialize("json", test_string))
 
+    def test_helpful_error_message_unknown_field(self):
+        data = json.dumps(
+            [
+                {"model": "serializers.score", "pk": 1, "fields": {"score": 5.0}},
+                {"model": "serializers.score", "pk": 2, "fields": {"points": 6.0}},
+            ]
+        )
+        msg = "Score has no field named 'points': (serializers.score:pk=2)"
+        with self.assertRaisesMessage(DeserializationError, msg):
+            list(serializers.deserialize("json", data))
+
     def test_helpful_error_message_for_foreign_keys(self):
         """
         Invalid foreign keys with a natural key should throw a helpful error
