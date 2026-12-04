@@ -365,7 +365,7 @@ instance of :class:`SchemaEditor
 
 .. versionchanged:: 6.2
 
-    The schema editor's ``verbosity`` attribute exposes the :djadmin:`migrate`
+    The schema editor's ``verbosity`` attribute exposes the :cli:`migrate`
     command's :option:`--verbosity` level to these callables. It defaults to
     ``1`` when no level is provided.
 
