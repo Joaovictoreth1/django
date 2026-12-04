@@ -85,6 +85,8 @@ class BaseDatabaseSchemaEditor:
     renaming, index fiddling, and so on.
     """
 
+    verbosity = 1
+
     # Overrideable SQL templates
     sql_create_table = "CREATE TABLE %(table)s (%(definition)s)"
     sql_rename_table = "ALTER TABLE %(old_table)s RENAME TO %(new_table)s"
