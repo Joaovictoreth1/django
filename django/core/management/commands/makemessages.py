@@ -2,10 +2,12 @@ import glob
 import locale
 import os
 import re
+import shutil
 import sys
 from functools import cached_property, total_ordering
 from itertools import dropwhile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import django
 from django.conf import settings
@@ -721,10 +723,33 @@ class Command(BaseCommand):
         """
         basedir = os.path.join(os.path.dirname(potfile), locale, "LC_MESSAGES")
         os.makedirs(basedir, exist_ok=True)
-        pofile = os.path.join(basedir, "%s.po" % self.domain)
+        pofile = (Path(basedir) / f"{self.domain}.po").resolve()
+        original = self._po_file_signature(pofile)
+        with TemporaryDirectory(dir=pofile.parent) as tmpdir:
+            staged = Path(tmpdir) / pofile.name
+            self._write_staged_po_file(potfile, locale, pofile, staged, original)
+            if self._po_file_signature(pofile) != original:
+                raise CommandError(f"{pofile} changed while makemessages was running.")
+            staged.replace(pofile)
 
-        if os.path.exists(pofile):
-            args = ["msgmerge", *self.msgmerge_options, pofile, potfile]
+    @staticmethod
+    def _po_file_signature(path):
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            return None
+        return (
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+        )
+
+    def _write_staged_po_file(self, potfile, locale, pofile, staged, original):
+        if original is not None:
+            shutil.copy2(pofile, staged)
+            args = ["msgmerge", *self.msgmerge_options, str(staged), potfile]
             _, errors, status = popen_wrapper(args)
             if errors:
                 if status != STATUS_OK:
@@ -733,7 +758,7 @@ class Command(BaseCommand):
                     )
                 elif self.verbosity > 0:
                     self.stdout.write(errors)
-            msgs = Path(pofile).read_text(encoding="utf-8")
+            msgs = staged.read_text(encoding="utf-8")
         else:
             with open(potfile, encoding="utf-8") as fp:
                 msgs = fp.read()
@@ -743,11 +768,16 @@ class Command(BaseCommand):
         msgs = msgs.replace(
             "#. #-#-#-#-#  %s.pot (PACKAGE VERSION)  #-#-#-#-#\n" % self.domain, ""
         )
-        with open(pofile, "w", encoding="utf-8") as fp:
-            fp.write(msgs)
+        staged.write_text(msgs, encoding="utf-8")
 
         if self.no_obsolete:
-            args = ["msgattrib", *self.msgattrib_options, "-o", pofile, pofile]
+            args = [
+                "msgattrib",
+                *self.msgattrib_options,
+                "-o",
+                str(staged),
+                str(staged),
+            ]
             msgs, errors, status = popen_wrapper(args)
             if errors:
                 if status != STATUS_OK:
@@ -756,6 +786,9 @@ class Command(BaseCommand):
                     )
                 elif self.verbosity > 0:
                     self.stdout.write(errors)
+
+        if original is not None:
+            shutil.copymode(pofile, staged)
 
     def copy_plural_forms(self, msgs, locale):
         """
