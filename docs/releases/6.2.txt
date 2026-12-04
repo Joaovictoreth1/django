@@ -260,7 +260,9 @@ Generic Views
 Internationalization
 ~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* :class:`~django.middleware.locale.LocaleMiddleware` now redirects URLs with
+  unsupported language variants to the corresponding fallback language URL
+  when it matches a pattern.
 
 Logging
 ~~~~~~~
