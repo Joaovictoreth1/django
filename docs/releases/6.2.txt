@@ -289,7 +289,8 @@ Migrations
 Models
 ~~~~~~
 
-* ...
+* The :attr:`.ManyToManyField.through` option now supports app label and model
+  name placeholders on abstract models.
 
 Requests and Responses
 ~~~~~~~~~~~~~~~~~~~~~~
