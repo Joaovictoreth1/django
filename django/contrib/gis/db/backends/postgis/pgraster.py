@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 
 from .const import (
     BANDTYPE_FLAG_HASNODATA,
+    BANDTYPE_FLAG_OFFLINE,
     BANDTYPE_PIXTYPE_MASK,
     GDAL_TO_POSTGIS,
     GDAL_TO_STRUCT,
@@ -52,10 +53,18 @@ def from_pgraster(data):
         # Get pixel type for this band
         pixeltype_with_flags, data = chunk(data, 2)
         pixeltype_with_flags = unpack("B", pixeltype_with_flags)[0]
-        pixeltype = pixeltype_with_flags & BANDTYPE_PIXTYPE_MASK
+        if pixeltype_with_flags & BANDTYPE_FLAG_OFFLINE:
+            raise ValidationError("Out-of-database raster bands are not supported.")
+        postgis_pixeltype = pixeltype_with_flags & BANDTYPE_PIXTYPE_MASK
 
         # Convert datatype from PostGIS to GDAL & get pack type and size
-        pixeltype = POSTGIS_TO_GDAL[pixeltype]
+        if (
+            postgis_pixeltype >= len(POSTGIS_TO_GDAL)
+            or (pixeltype := POSTGIS_TO_GDAL[postgis_pixeltype]) is None
+        ):
+            raise ValidationError(
+                f"Unsupported PostGIS raster pixel type: {postgis_pixeltype}."
+            )
         pack_type = GDAL_TO_STRUCT[pixeltype]
         pack_size = 2 * STRUCT_SIZE[pack_type]
 
