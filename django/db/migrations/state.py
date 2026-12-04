@@ -3,6 +3,7 @@ import typing
 from collections import defaultdict
 from contextlib import contextmanager
 from functools import cached_property, partial
+from inspect import getattr_static
 
 from django.apps import AppConfig
 from django.apps.registry import Apps
@@ -980,12 +981,21 @@ class ModelState:
         # Clone fields for the body, add other bits.
         body = {name: field.clone() for name, field in self.fields.items()}
         # Imported mixins can become abstract models after the migration was
-        # written. Only the fields recorded in the migration belong here.
+        # written. Mask their unrecorded fields while preserving attributes
+        # from preceding bases.
+        missing = object()
         for index, base in enumerate(bases):
             if hasattr(base, "_meta") and base._meta.abstract:
                 for field in base._meta.local_fields + base._meta.local_many_to_many:
-                    if not any(hasattr(parent, field.name) for parent in bases[:index]):
-                        body.setdefault(field.name, None)
+                    if field.name in body:
+                        continue
+                    for parent in bases[:index]:
+                        value = getattr_static(parent, field.name, missing)
+                        if value is not missing:
+                            body[field.name] = value
+                            break
+                    else:
+                        body[field.name] = None
         body["Meta"] = meta
         body["__module__"] = "__fake__"
 

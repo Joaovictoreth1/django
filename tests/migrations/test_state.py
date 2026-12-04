@@ -1739,6 +1739,34 @@ class ModelStateTests(SimpleTestCase):
         Child._meta.get_field("author").set_cached_value(child, author)
         self.assertIs(child.author, author)
 
+    def test_render_masks_mixin_field_matching_indirect_attribute(self):
+        class Shared:
+            added_later = "original attribute"
+
+        class Parent(Shared):
+            pass
+
+        class Mixin(models.Model, Shared):
+            added_later = models.IntegerField(null=True)
+
+            class Meta:
+                abstract = True
+
+        state = ProjectState()
+        state.add_model(
+            ModelState(
+                "migrations",
+                "HistoricalModel",
+                [("id", models.AutoField(primary_key=True))],
+                bases=(Parent, Mixin),
+            )
+        )
+        historical = state.apps.get_model("migrations", "HistoricalModel")
+        self.assertEqual(
+            [field.name for field in historical._meta.local_fields], ["id"]
+        )
+        self.assertEqual(historical.added_later, "original attribute")
+
     def test_bound_field_sanity_check(self):
         field = models.CharField(max_length=1)
         field.model = models.Model
