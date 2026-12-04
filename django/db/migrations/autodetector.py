@@ -16,7 +16,6 @@ from django.db.migrations.utils import (
     RegexObject,
     resolve_relation,
 )
-from django.utils.functional import cached_property
 
 
 class OperationDependency(
@@ -30,11 +29,11 @@ class OperationDependency(
         ALTER_FOO_TOGETHER = 4
         REMOVE_INDEX_OR_CONSTRAINT = 5
 
-    @cached_property
+    @functools.cached_property
     def model_name_lower(self):
         return self.model_name.lower()
 
-    @cached_property
+    @functools.cached_property
     def field_name_lower(self):
         return self.field_name.lower()
 
@@ -584,7 +583,7 @@ class MigrationAutodetector:
             model_fields_def = self.only_relation_agnostic_fields(model_state.fields)
 
             removed_models = self.old_model_keys - self.new_model_keys
-            for rem_app_label, rem_model_name in removed_models:
+            for rem_app_label, rem_model_name in sorted(removed_models):
                 if rem_app_label == app_label:
                     rem_model_state = self.from_state.models[
                         rem_app_label, rem_model_name

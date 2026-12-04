@@ -142,6 +142,8 @@ will be themed differently than the documentation at
 `docs.djangoproject.com <https://docs.djangoproject.com/>`_. This is OK! If
 your changes look good on your local machine, they'll look good on the website.
 
+.. _documentation-autobuild:
+
 Automating documentation rebuilds
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -217,7 +219,8 @@ changes can be merged. They can also be run locally with a single command:
      $ make check
 
 This command runs all current checks and will include any new checks added in
-the future.
+the future, with the exception of :ref:`EPUBCheck <documentation-epub-check>`,
+which requires a Java runtime.
 
 .. _documentation-spelling-check:
 
@@ -254,8 +257,8 @@ All Python code blocks should be formatted using the :pypi:`blacken-docs`
 auto-formatter. This is automatically run by the :ref:`pre-commit hook
 <coding-style-pre-commit>` if configured.
 
-The check can also be run manually: provided that ``blacken-docs`` is
-installed, run the following command from the ``docs`` directory:
+The check can also be run manually: provided that ``blacken-docs`` and Sphinx
+are installed, run the following command from the ``docs`` directory:
 
 .. console::
 
@@ -273,8 +276,8 @@ Django's documentation is checked for reStructuredText style and formal issues
 using :pypi:`sphinx-lint`. This helps catch problems like stray tabs, trailing
 whitespace, excessive line length, and similar formatting problems.
 
-Once ``sphinx-lint`` is installed, the check can be run with the following
-command from the ``docs`` directory:
+Once ``sphinx-lint`` and Sphinx are installed, the check can be run with the
+following command from the ``docs`` directory:
 
 .. console::
 
@@ -288,6 +291,40 @@ The command prints any violations to the terminal in the form
 * For long lines consider wrapping text onto new lines or breaking long inline
   links into named references. The custom line length check should already skip
   common false positives such as headings, tables and long links.
+
+.. _documentation-epub-check:
+
+EPUBCheck
+---------
+
+Django's documentation is also available in EPUB format. EPUB is based on the
+HTML build but has several limitations that don't apply to content meant for
+web browsers. Verifying EPUB compatibility is particularly important when
+changing CSS files, images, or other assets that are included in the HTML
+documentation, or when altering any Sphinx ``toctree``.
+
+To ensure that the EPUB is valid, build it and check it with the `EPUBCheck`_
+tool from the ``docs`` directory:
+
+.. console::
+
+     $ make epubcheck
+
+Some ``NAV-011`` warnings are expected: they come from index pages with their
+own sections following a ``toctree``, which makes the table of contents link
+back to a document earlier in the EPUB reading order. Any errors, however,
+indicate a problem that should be fixed.
+
+The ``EPUBCheck`` tool requires Java, so it is not included in the standard
+set of :ref:`quality checks <documentation-checks>` run by ``make check``.
+
+Running ``sphinx-autobuild`` to :ref:`automatically rebuild
+<documentation-autobuild>` changes in HTML can interfere with EPUB builds.
+Sphinx warnings about ``.buildinfo.bak`` indicate overlapping builds that will
+lead to ``EPUBCheck`` errors. Stop ``sphinx-autobuild`` and run ``make clean``
+if this occurs.
+
+.. _EPUBCheck: https://www.w3.org/publishing/epubcheck/
 
 .. _documentation-link-check:
 
@@ -321,6 +358,76 @@ location, e.g. the scheme has changed ``http://`` → ``https://``. In certain
 cases, we do not want to update a "redirected" link, e.g. a rewrite to always
 point to the latest or stable version of the documentation, e.g.
 ``/en/stable/`` → ``/en/3.2/``.
+
+.. _documentation-voice:
+
+Voice
+=====
+
+We value the human voice in Django's documentation, in which the reader can
+have the experience of one person addressing another.
+
+The Django documentation is successful because it contains human rhythms and
+patterns. It speaks in the way an expert would speak to help a fellow
+developer. It expresses things in lively and imaginative ways. It's systematic
+but not mechanical.
+
+The documentation doesn't erase the personality of its authors or smooth
+everything into a slippery, dull surface. Some friction is necessary for a
+reader to grasp a concept.
+
+The documentation should not reach for grandiose but empty descriptions: for
+example, by overusing superlatives such as *clear*, *robust*, or *structured*.
+
+To make this more concrete, we present the same information in two versions:
+human and frictionless. The "human" example is excerpted from this
+documentation. The "frictionless" version was produced by prompting an AI tool
+for a version "suitable for a pull request (smooth and professional)":
+
+.. admonition:: Human version (excerpted from Django's documentation)
+
+  How Django knows to UPDATE vs. INSERT
+
+  You may have noticed Django database objects use the same ``save()`` method
+  for creating and changing objects. Django abstracts the need to use
+  ``INSERT`` or ``UPDATE`` SQL statements. Specifically, when you call
+  ``save()`` and the object's primary key attribute does **not** define a
+  :attr:`~django.db.models.Field.default` or
+  :attr:`~django.db.models.Field.db_default`, Django follows this algorithm:
+  ...
+
+  The one gotcha here is that you should be careful not to specify a
+  primary-key value explicitly when saving new objects, if you cannot guarantee
+  the primary-key value is unused.
+
+.. admonition:: Frictionless version
+
+  How Django determines UPDATE vs. INSERT
+
+  Django model instances use a single method, ``save()``, for both creating and
+  updating records. Internally, Django determines whether to issue an
+  ``INSERT`` or ``UPDATE`` SQL statement based on the state of the model
+  instance and its primary key.
+
+  When calling ``save()``, Django follows this general logic: ...
+
+  One important caveat is to avoid explicitly assigning a primary key value
+  when creating new objects unless you can guarantee that the value is unique.
+  Providing a conflicting primary key may lead to unexpected behavior or
+  database errors.
+
+Notice how the revision does not address the reader (originally: "you may have
+noticed"). Notice the deleted figurative language (originally: "Django knows")
+and a deleted technical term appropriate for the context (originally:
+"algorithm"). Notice how a self-evident point is belabored (revised: "may lead
+to unexpected behavior or database errors"). Finally, notice how the original
+version poses a problem (an abstraction is provided: how?), whereas the revised
+version merely summarizes ("Django determines ... based on the state of ..."),
+impairing the sense that the design was intentional.
+
+Without a doubt, a different prompt would produce a different, perhaps improved
+result. Still, we include this example to illustrate how easily the
+documentation can be undermined when attention is not given to voice.
 
 Writing style
 =============
@@ -543,19 +650,19 @@ define some extra description units:
 
   To link, use ``:lookup:`exact```.
 
-* ``django-admin`` commands:
+* ``django`` commands:
 
   .. code-block:: rst
 
-        .. django-admin:: migrate
+        .. cli:: migrate
 
-  To link, use ``:djadmin:`migrate```.
+  To link, use ``:cli:`migrate```.
 
-* ``django-admin`` command-line options:
+* ``django`` command-line options:
 
   .. code-block:: rst
 
-        .. django-admin-option:: --traceback
+        .. cli-option:: --traceback
 
   To link, use ``:option:`command_name --traceback``` (or omit ``command_name``
   for the options shared by all commands like ``--verbosity``).
@@ -567,7 +674,7 @@ define some extra description units:
         :ticket:`12345`
 
 Django's documentation uses a custom ``console`` directive for documenting
-command-line examples involving ``django-admin``, ``manage.py``, ``python``,
+command-line examples involving ``django``, ``manage.py``, ``python``,
 etc. In the HTML documentation, it renders a two-tab UI, with one tab showing
 a Unix-style command prompt and a second tab showing a Windows prompt.
 
@@ -792,15 +899,15 @@ Translating documentation
 See :ref:`Localizing the Django documentation <translating-documentation>` if
 you'd like to help translate the documentation into another language.
 
-.. _django-admin-manpage:
+.. _django-manpage:
 
-``django-admin`` man page
-=========================
+``django`` man page
+===================
 
-Sphinx can generate a manual page for the :doc:`django-admin
-</ref/django-admin>` command. This is configured in ``docs/conf.py``. Unlike
+Sphinx can generate a manual page for the :doc:`django
+</ref/django-admin>` CLI. This is configured in ``docs/conf.py``. Unlike
 other documentation output, this man page should be included in the Django
-repository and the releases as ``docs/man/django-admin.1``. There isn't a need
+repository and the releases as ``docs/man/django.1``. There isn't a need
 to update this file when updating the documentation, as it's updated once as
 part of the release process.
 
@@ -810,4 +917,4 @@ To generate an updated version of the man page, in the ``docs`` directory, run:
 
      $ make man
 
-The new man page will be written in ``docs/_build/man/django-admin.1``.
+The new man page will be written in ``docs/_build/man/django.1``.
