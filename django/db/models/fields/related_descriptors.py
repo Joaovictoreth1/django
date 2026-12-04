@@ -1066,7 +1066,7 @@ class ManyToManyDescriptor(ReverseManyToOneDescriptor):
         related_model = self.rel.related_model if self.reverse else self.rel.model
 
         return create_forward_many_to_many_manager(
-            related_model._default_manager.__class__,
+            related_model._default_manager,
             self.rel,
             reverse=self.reverse,
         )
@@ -1079,13 +1079,15 @@ class ManyToManyDescriptor(ReverseManyToOneDescriptor):
         )
 
 
-def create_forward_many_to_many_manager(superclass, rel, reverse):
+def create_forward_many_to_many_manager(manager, rel, reverse):
     """
-    Create a manager for the either side of a many-to-many relation.
+    Create a manager for either side of a many-to-many relation.
 
-    This manager subclasses another manager, generally the default manager of
-    the related model, and adds behaviors specific to many-to-many relations.
+    This manager subclasses the given manager's class and adds behaviors
+    specific to many-to-many relations.
     """
+    superclass = type(manager)
+    args, kwargs = manager._constructor_args
 
     class ManyRelatedManager(superclass, AltersData):
         if not reverse:
@@ -1112,7 +1114,7 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
         }
 
         def __init__(self, instance=None):
-            super().__init__()
+            super().__init__(*args, **kwargs)
 
             # BaseManager.__init__() sets the instance's model to None.
             self.model = self.__class__.model
@@ -1143,9 +1145,7 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
 
         def __call__(self, *, manager):
             manager = getattr(self.model, manager)
-            manager_class = create_forward_many_to_many_manager(
-                manager.__class__, rel, reverse
-            )
+            manager_class = create_forward_many_to_many_manager(manager, rel, reverse)
             return manager_class(instance=self.instance)
 
         do_not_call_in_templates = True
