@@ -58,6 +58,14 @@ def construct_instance(form, instance, fields=None, exclude=None):
 
     cleaned_data = form.cleaned_data
     file_field_list = []
+    image_dimension_fields = {
+        name
+        for f in opts.fields
+        if isinstance(f, models.ImageField) and f.name in cleaned_data
+        for name in (f.width_field, f.height_field)
+        if name
+    }
+    changed_dimensions = set()
     for f in opts.fields:
         if (
             not f.editable
@@ -85,10 +93,24 @@ def construct_instance(form, instance, fields=None, exclude=None):
         if isinstance(f, models.FileField):
             file_field_list.append(f)
         else:
+            if (
+                f.name in image_dimension_fields
+                and getattr(instance, f.attname) != cleaned_data[f.name]
+            ):
+                changed_dimensions.add(f.name)
             f.save_form_data(instance, cleaned_data[f.name])
 
     for f in file_field_list:
-        f.save_form_data(instance, cleaned_data[f.name])
+        data = cleaned_data[f.name]
+        if (
+            isinstance(f, models.ImageField)
+            and changed_dimensions.intersection((f.width_field, f.height_field))
+            and data is instance.__dict__.get(f.attname)
+            and isinstance(data, f.attr_class)
+            and data._committed
+        ):
+            f.update_dimension_fields(instance, force=True)
+        f.save_form_data(instance, data)
 
     return instance
 

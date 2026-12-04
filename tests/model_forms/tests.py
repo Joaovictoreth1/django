@@ -2749,6 +2749,32 @@ class FileAndImageFieldTests(TestCase):
         self.assertEqual((instance.width, instance.height), (16, 16))
 
     @skipUnless(test_images, "Pillow not installed")
+    @isolate_apps("model_forms")
+    def test_unchanged_image_with_edited_dimensions(self):
+        class EditableImage(models.Model):
+            width = models.PositiveIntegerField()
+            height = models.PositiveIntegerField()
+            image = models.ImageField(width_field="width", height_field="height")
+
+        class EditableImageForm(forms.ModelForm):
+            class Meta:
+                model = EditableImage
+                fields = "__all__"
+
+        instance = EditableImage(image="test.png", width=16, height=16)
+        form = EditableImageForm(data={"width": 32, "height": 64}, instance=instance)
+        storage = instance.image.storage
+        with mock.patch.object(
+            storage,
+            "open",
+            side_effect=lambda *args, **kwargs: open(
+                os.path.join(os.path.dirname(__file__), "test.png"), "rb"
+            ),
+        ):
+            self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual((instance.width, instance.height), (16, 16))
+
+    @skipUnless(test_images, "Pillow not installed")
     def test_image_field(self):
         # ImageField and FileField are nearly identical, but they differ
         # slightly when it comes to validation. This specifically tests that
