@@ -400,7 +400,12 @@ class ImageFileDescriptor(FileDescriptor):
         # Assignment happening outside of Model.__init__() will trigger the
         # update right here.
         if previous_file is not None:
-            self.field.update_dimension_fields(instance, force=True)
+            unchanged_file = (
+                previous_file is value
+                and isinstance(value, FieldFile)
+                and value._committed
+            )
+            self.field.update_dimension_fields(instance, force=not unchanged_file)
 
 
 class ImageFieldFile(ImageFile, FieldFile):
