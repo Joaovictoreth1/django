@@ -285,7 +285,8 @@ Management Commands
 Migrations
 ~~~~~~~~~~
 
-* ...
+* When a migration's database operation fails, the exception traceback now
+  includes the migration name and the operation's position and type.
 
 Models
 ~~~~~~
