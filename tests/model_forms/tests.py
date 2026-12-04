@@ -2733,6 +2733,22 @@ class FileAndImageFieldTests(TestCase):
         )
 
     @skipUnless(test_images, "Pillow not installed")
+    def test_unchanged_image_does_not_reopen_file(self):
+        with open(os.path.join(os.path.dirname(__file__), "test.png"), "rb") as fp:
+            image = SimpleUploadedFile("test.png", fp.read())
+        instance = ImageFileForm(
+            data={"description": "Image"}, files={"image": image}
+        ).save()
+        instance = ImageFile.objects.get(pk=instance.pk)
+        form = ImageFileForm(data={"description": "New description"}, instance=instance)
+
+        storage = instance.image.storage
+        with mock.patch.object(storage, "open", wraps=storage.open) as open_image:
+            self.assertTrue(form.is_valid(), form.errors)
+        open_image.assert_not_called()
+        self.assertEqual((instance.width, instance.height), (16, 16))
+
+    @skipUnless(test_images, "Pillow not installed")
     def test_image_field(self):
         # ImageField and FileField are nearly identical, but they differ
         # slightly when it comes to validation. This specifically tests that
