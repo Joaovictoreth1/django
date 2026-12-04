@@ -330,15 +330,14 @@ class BaseDatabaseCreation:
                 )
             )
 
-        # if we want to preserve the database
-        # skip the actual destroying piece.
-        if not keepdb:
-            self._destroy_test_db(test_database_name, verbosity)
-
-        # Restore the original database name
+        # Restore the original database name for backends that use it as a
+        # fallback connection when dropping the test database.
         if old_database_name is not None:
             settings.DATABASES[self.connection.alias]["NAME"] = old_database_name
             self.connection.settings_dict["NAME"] = old_database_name
+
+        if not keepdb:
+            self._destroy_test_db(test_database_name, verbosity)
 
     def _destroy_test_db(self, test_database_name, verbosity):
         """
