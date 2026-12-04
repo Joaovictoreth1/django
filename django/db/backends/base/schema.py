@@ -14,7 +14,7 @@ from django.db.backends.ddl_references import (
     Table,
 )
 from django.db.backends.utils import names_digest, split_identifier, truncate_name
-from django.db.models import Deferrable, Index
+from django.db.models import DateTimeField, Deferrable, Index
 from django.db.models.fields.composite import CompositePrimaryKey
 from django.db.models.sql import Query
 from django.db.transaction import TransactionManagementError, atomic
@@ -1738,6 +1738,22 @@ class BaseDatabaseSchemaEditor:
         ignore = ignore or set()
         _, old_path, old_args, old_kwargs = old_field.deconstruct()
         _, new_path, new_args, new_kwargs = new_field.deconstruct()
+        # These Python-side defaults don't change the column definition.
+        if (
+            type(old_field) is DateTimeField
+            and type(new_field) is DateTimeField
+            and (
+                (
+                    old_kwargs.get("auto_now_add")
+                    and new_kwargs.get("default") is timezone.now
+                )
+                or (
+                    new_kwargs.get("auto_now_add")
+                    and old_kwargs.get("default") is timezone.now
+                )
+            )
+        ):
+            ignore = ignore | {"auto_now_add", "default"}
         # Don't alter when:
         # - changing only a field name (unless it's a many-to-many)
         # - changing an attribute that doesn't affect the schema
