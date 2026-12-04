@@ -289,8 +289,12 @@ This tag can be used in two ways:
 * ``{% extends variable %}`` uses the value of ``variable``. If the variable
   evaluates to a string, Django will use that string as the name of the
   parent template. If the variable evaluates to a ``Template`` object,
-  Django will use that object as the parent template. Both templates must come
-  from the same template engine.
+  Django will use that object as the parent template.
+
+.. versionchanged:: 6.2
+
+    A compiled parent template must come from the same template engine as the
+    child template.
 
 See :ref:`template-inheritance` for more information.
 
@@ -826,8 +830,11 @@ the variable ``template_name``:
 
 The variable may also be any object with a ``render()`` method that accepts a
 context. This allows you to reference a compiled ``Template`` in your context.
-If the object is a Django ``Template``, both templates must come from the same
-template engine.
+
+.. versionchanged:: 6.2
+
+    A compiled Django template must come from the same template engine as the
+    template that includes it.
 
 Additionally, the variable may be an iterable of template names, in which case
 the first that can be loaded will be used, as per
