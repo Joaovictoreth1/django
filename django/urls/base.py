@@ -4,7 +4,7 @@ from asgiref.local import Local
 
 from django.http import QueryDict
 from django.utils.functional import lazy
-from django.utils.translation import override
+from django.utils.translation import get_language_from_path, override
 
 from .exceptions import NoReverseMatch, Resolver404
 from .resolvers import _get_cached_resolver, get_ns_resolver, get_resolver
@@ -185,24 +185,30 @@ def translate_url(url, lang_code):
     Return the original URL if no translated version is found.
     """
     parsed = urlsplit(url)
+    path = unquote(parsed.path)
     try:
-        # URL may be encoded.
-        match = resolve(unquote(parsed.path))
+        match = resolve(path)
     except Resolver404:
-        pass
-    else:
-        to_be_reversed = (
-            "%s:%s" % (match.namespace, match.url_name)
-            if match.namespace
-            else match.url_name
-        )
-        with override(lang_code):
+        source_lang_code = get_language_from_path(path)
+        if source_lang_code is None:
+            return url
+        with override(source_lang_code):
             try:
-                url = reverse(to_be_reversed, args=match.args, kwargs=match.kwargs)
-            except NoReverseMatch:
-                pass
-            else:
-                url = urlunsplit(
-                    (parsed.scheme, parsed.netloc, url, parsed.query, parsed.fragment)
-                )
-    return url
+                match = resolve(path)
+            except Resolver404:
+                return url
+    to_be_reversed = (
+        "%s:%s" % (match.namespace, match.url_name)
+        if match.namespace
+        else match.url_name
+    )
+    with override(lang_code):
+        try:
+            translated_path = reverse(
+                to_be_reversed, args=match.args, kwargs=match.kwargs
+            )
+        except NoReverseMatch:
+            return url
+    return urlunsplit(
+        (parsed.scheme, parsed.netloc, translated_path, parsed.query, parsed.fragment)
+    )
