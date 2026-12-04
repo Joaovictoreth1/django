@@ -981,11 +981,10 @@ class ModelState:
         body = {name: field.clone() for name, field in self.fields.items()}
         # Imported mixins can become abstract models after the migration was
         # written. Only the fields recorded in the migration belong here.
-        for index, base in enumerate(bases):
+        for base in bases:
             if hasattr(base, "_meta") and base._meta.abstract:
                 for field in base._meta.local_fields + base._meta.local_many_to_many:
-                    if not any(hasattr(parent, field.name) for parent in bases[:index]):
-                        body.setdefault(field.name, None)
+                    body.setdefault(field.name, None)
         body["Meta"] = meta
         body["__module__"] = "__fake__"
 
