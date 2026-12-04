@@ -301,7 +301,8 @@ Requests and Responses
 Security
 ~~~~~~~~
 
-* ...
+* The new :func:`django.core.signing.loads_with_timestamp` function returns the
+  signing timestamp along with the decoded object.
 
 Serialization
 ~~~~~~~~~~~~~

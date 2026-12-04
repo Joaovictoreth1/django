@@ -215,6 +215,35 @@ def loads(
     )
 
 
+def loads_with_timestamp(
+    s,
+    key=None,
+    salt="django.core.signing",
+    serializer=JSONSerializer,
+    max_age=None,
+    fallback_keys=None,
+):
+    """Return the signing timestamp and decoded data from a signed value."""
+    signer = TimestampSigner(key=key, salt=salt, fallback_keys=fallback_keys)
+    value, timestamp = signer._unsign_with_timestamp(s, max_age)
+    return datetime.datetime.fromtimestamp(timestamp, datetime.UTC), _decode_object(
+        value, serializer
+    )
+
+
+def _decode_object(value, serializer):
+    # Signer.unsign() returns str but base64 and zlib compression operate on
+    # bytes.
+    base64d = value.encode()
+    decompress = base64d[:1] == b"."
+    if decompress:
+        base64d = base64d[1:]
+    data = b64_decode(base64d)
+    if decompress:
+        data = zlib.decompress(data)
+    return serializer().loads(data)
+
+
 class Signer:
     def __init__(
         self, *, key=None, sep=":", salt=None, algorithm=None, fallback_keys=None
@@ -279,17 +308,7 @@ class Signer:
         return self.sign(base64d)
 
     def unsign_object(self, signed_obj, serializer=JSONSerializer, **kwargs):
-        # Signer.unsign() returns str but base64 and zlib compression operate
-        # on bytes.
-        base64d = self.unsign(signed_obj, **kwargs).encode()
-        decompress = base64d[:1] == b"."
-        if decompress:
-            # It's compressed; uncompress it first.
-            base64d = base64d[1:]
-        data = b64_decode(base64d)
-        if decompress:
-            data = zlib.decompress(data)
-        return serializer().loads(data)
+        return _decode_object(self.unsign(signed_obj, **kwargs), serializer)
 
 
 class TimestampSigner(Signer):
@@ -305,6 +324,10 @@ class TimestampSigner(Signer):
         Retrieve original value and check it wasn't signed more
         than max_age seconds ago.
         """
+        value, _ = self._unsign_with_timestamp(value, max_age)
+        return value
+
+    def _unsign_with_timestamp(self, value, max_age):
         result = super().unsign(value)
         value, timestamp = result.rsplit(self.sep, 1)
         timestamp = b62_decode(timestamp)
@@ -315,4 +338,4 @@ class TimestampSigner(Signer):
             age = time.time() - timestamp
             if age > max_age:
                 raise SignatureExpired("Signature age %s > %s seconds" % (age, max_age))
-        return value
+        return value, timestamp
