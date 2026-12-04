@@ -121,6 +121,19 @@ class MultiColumnFKTests(TestCase):
             attrgetter("person_id"),
         )
 
+    def test_reverse_query_excludes_using_all_join_columns(self):
+        matching = Membership.objects.create(
+            membership_country=self.usa, person_id=self.bob.pk, group_id=self.cia.pk
+        )
+        membership = Membership.objects.create(
+            membership_country=self.soviet_union,
+            person_id=self.bob.pk,
+            group_id=self.cia.pk,
+        )
+        groups = Group.objects.filter(pk=self.cia.pk)
+        self.assertQuerySetEqual(groups.exclude(membership=matching), [])
+        self.assertQuerySetEqual(groups.exclude(membership=membership), [self.cia])
+
     def test_reverse_query_filters_correctly(self):
         timemark = datetime.datetime.now(tz=datetime.UTC).replace(tzinfo=None)
         timedelta = datetime.timedelta(days=1)

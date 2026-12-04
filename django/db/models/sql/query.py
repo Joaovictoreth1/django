@@ -2153,7 +2153,7 @@ class Query(BaseExpression):
         query.clear_ordering(force=True)
         # Try to have as simple as possible subquery -> trim leading joins from
         # the subquery.
-        trimmed_prefix, contains_louter = query.trim_start(names_with_path)
+        trimmed_prefixes, contains_louter = query.trim_start(names_with_path)
 
         col = query.select[0]
         select_field = col.target
@@ -2170,15 +2170,15 @@ class Query(BaseExpression):
             query.where.add(lookup, AND)
             query.external_aliases[alias] = True
         else:
-            lookup_class = select_field.get_lookup("exact")
-            lookup = lookup_class(col, ResolvedOuterRef(trimmed_prefix))
-            query.where.add(lookup, AND)
+            for col, prefix in zip(query.select, trimmed_prefixes, strict=True):
+                lookup_class = col.target.get_lookup("exact")
+                query.where.add(lookup_class(col, ResolvedOuterRef(prefix)), AND)
 
         condition, needed_inner = self.build_filter(Exists(query))
 
         if contains_louter:
             or_null_condition, _ = self.build_filter(
-                ("%s__isnull" % trimmed_prefix, True),
+                ("%s__isnull" % trimmed_prefixes[0], True),
                 current_negated=True,
                 branch_negated=True,
                 can_reuse=can_reuse,
@@ -2726,9 +2726,8 @@ class Query(BaseExpression):
         This method is meant to be used for generating the subquery joins &
         cols in split_exclude().
 
-        Return a lookup usable for doing outerq.filter(lookup=self) and a
-        boolean indicating if the joins in the prefix contain a LEFT OUTER
-        join.
+        Return the outer query lookups for the selected columns and a boolean
+        indicating if the joins in their prefix contain a LEFT OUTER join.
         """
         all_paths = []
         for _, paths in names_with_path:
@@ -2757,8 +2756,10 @@ class Query(BaseExpression):
                 break
             trimmed_prefix.append(name)
             paths_in_prefix -= len(path)
-        trimmed_prefix.append(join_field.foreign_related_fields[0].name)
-        trimmed_prefix = LOOKUP_SEP.join(trimmed_prefix)
+        trimmed_prefixes = [
+            LOOKUP_SEP.join([*trimmed_prefix, field.name])
+            for field in join_field.foreign_related_fields
+        ]
         # Lets still see if we can trim the first join from the inner query
         # (that is, self). We can't do this for:
         # - LEFT JOINs because we would miss those rows that have nothing on
@@ -2793,7 +2794,7 @@ class Query(BaseExpression):
                 )
                 break
         self.set_select([f.get_col(select_alias) for f in select_fields])
-        return trimmed_prefix, contains_louter
+        return trimmed_prefixes, contains_louter
 
     def is_nullable(self, field):
         """
