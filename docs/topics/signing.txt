@@ -253,3 +253,11 @@ and tuples) if you pass in a tuple, you will get a list from
 
     Reverse of ``dumps()``, raises ``BadSignature`` if signature fails.
     Checks ``max_age`` (in seconds) if given.
+
+.. function:: loads_with_timestamp(s, key=None, salt='django.core.signing', serializer=JSONSerializer, max_age=None, fallback_keys=None)
+
+    .. versionadded:: 6.2
+
+    Like :func:`loads`, but returns a ``(timestamp, object)`` tuple. The
+    timestamp is a timezone-aware :class:`datetime.datetime` in UTC,
+    representing when the value was signed.
