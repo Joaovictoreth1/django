@@ -125,9 +125,11 @@ class ExtendsNode(Node):
             raise TemplateSyntaxError(error_msg)
         if isinstance(parent, Template):
             # parent is a django.template.Template
+            parent._check_engine(context)
             return parent
         if isinstance(getattr(parent, "template", None), Template):
             # parent is a django.template.backends.django.Template
+            parent.template._check_engine(context)
             return parent.template
         return self.find_template(parent, context)
 
@@ -202,6 +204,8 @@ class IncludeNode(Node):
         # Use the base.Template of a backends.django.Template.
         elif hasattr(template, "template"):
             template = template.template
+        if isinstance(template, Template):
+            template._check_engine(context)
         values = {
             name: var.resolve(context) for name, var in self.extra_context.items()
         }

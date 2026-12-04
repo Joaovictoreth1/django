@@ -392,6 +392,7 @@ class InclusionNode(TagHelperNode):
                 t = context.template.engine.select_template(self.filename)
             else:
                 t = context.template.engine.get_template(self.filename)
+            t._check_engine(context)
             context.render_context[self] = t
         new_context = context.new(_dict)
         # Copy across the CSRF token, if present, because inclusion tags are
