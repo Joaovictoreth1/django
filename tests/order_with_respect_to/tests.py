@@ -13,8 +13,42 @@ class OrderWithRespectToBaseTests(BaseOrderWithRespectToTests, TestCase):
     Post = Post
     Question = Question
 
+    def test_order_accessors_with_related_name(self):
+        parent = Post.objects.create()
+        first = Post.objects.create(parent=parent)
+        second = Post.objects.create(parent=parent)
+        self.assertSequenceEqual(parent.get_children_order(), [first.pk, second.pk])
+        parent.set_children_order([second.pk, first.pk])
+        self.assertSequenceEqual(parent.get_post_order(), [second.pk, first.pk])
+
 
 class OrderWithRespectToTests(SimpleTestCase):
+    @isolate_apps()
+    def test_order_accessors_for_same_named_related_models(self):
+        class Parent(models.Model):
+            class Meta:
+                app_label = "parents"
+
+        class Child(models.Model):
+            parent = models.ForeignKey(Parent, models.CASCADE, related_name="first")
+
+            class Meta:
+                app_label = "first"
+                order_with_respect_to = "parent"
+
+        first_child = Child
+
+        class Child(models.Model):
+            parent = models.ForeignKey(Parent, models.CASCADE, related_name="second")
+
+            class Meta:
+                app_label = "second"
+                order_with_respect_to = "parent"
+
+        parent = Parent(pk=1)
+        self.assertIs(parent.get_first_order().model, first_child)
+        self.assertIs(parent.get_second_order().model, Child)
+
     @isolate_apps("order_with_respect_to")
     def test_duplicate_order_field(self):
         class Bar(models.Model):
