@@ -284,7 +284,11 @@ Management Commands
 Migrations
 ~~~~~~~~~~
 
-* ...
+* Custom subclasses of :class:`~django.db.models.FileField` and
+  :class:`~django.db.models.ImageField` now serialize a ``max_length`` of 100
+  explicitly so the field can be reconstructed even if the subclass has a
+  different default. If an existing migration omitted ``max_length``, pin the
+  historical value in that migration before changing the subclass default.
 
 Models
 ~~~~~~

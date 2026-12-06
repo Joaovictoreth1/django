@@ -306,7 +306,7 @@ class FileField(Field):
 
     def deconstruct(self):
         name, path, args, kwargs = super().deconstruct()
-        if kwargs.get("max_length") == 100:
+        if type(self) in (FileField, ImageField) and kwargs.get("max_length") == 100:
             del kwargs["max_length"]
         kwargs["upload_to"] = self.upload_to
         storage = getattr(self, "_storage_callable", self.storage)
