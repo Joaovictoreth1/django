@@ -343,10 +343,13 @@ class InlineAdminFormSet:
                 self.fieldsets
             )
 
-        for form, original in zip(
-            self.formset.initial_forms, self.formset.get_queryset()
-        ):
-            view_on_site_url = self.opts.get_view_on_site_url(original)
+        for form in self.formset.initial_forms:
+            original = None if form.instance._state.adding else form.instance
+            view_on_site_url = (
+                self.opts.get_view_on_site_url(original)
+                if original is not None
+                else None
+            )
             yield InlineAdminForm(
                 self.formset,
                 form,

@@ -6106,6 +6106,20 @@ class AdminInlineTests(TestCase):
         self.assertEqual(Widget.objects.count(), 1)
         self.assertEqual(Widget.objects.all()[0].name, "Widget 1 Updated")
 
+    def test_concurrently_deleted_inline_errors(self):
+        widget = Widget.objects.create(owner=self.collector, name="Widget")
+        self.post_data["widget_set-INITIAL_FORMS"] = "1"
+        self.post_data["widget_set-0-id"] = str(widget.pk)
+        self.post_data["widget_set-0-name"] = "Updated widget"
+        widget.delete()
+        response = self.client.post(
+            reverse("admin:admin_views_collector_change", args=(self.collector.pk,)),
+            self.post_data,
+        )
+        self.assertContains(response, "Select a valid choice.")
+        self.assertContains(response, 'name="widget_set-0-name"')
+        self.assertFalse(Widget.objects.exists())
+
     def test_explicit_autofield_inline(self):
         """
         A model with an explicit autofield primary key can be saved as inlines.
