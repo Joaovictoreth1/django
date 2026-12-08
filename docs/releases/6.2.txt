@@ -136,7 +136,7 @@ Minor features
   when rendering standard select widgets for :attr:`.ModelAdmin.list_editable`.
 
 * The new :meth:`.InlineModelAdmin.get_disabled_fields` hook lets inline
-   admins disable form fields based on the individual inline object.
+  admins disable form fields based on the individual inline object.
 
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -344,7 +344,7 @@ Models
   regular expression stored in a text field.
 
 * The new :meth:`.QuerySet.batch` method iterates over queryset results in
-   fixed-size groups without populating the queryset's result cache.
+  fixed-size groups without populating the queryset's result cache.
 
 Requests and Responses
 ~~~~~~~~~~~~~~~~~~~~~~
