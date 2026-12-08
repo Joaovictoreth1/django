@@ -255,6 +255,9 @@ File Storage
 * The :func:`django.views.static.serve` development view can now serve files
   from a :class:`~django.core.files.storage.Storage` backend.
 
+* The model and form versions of ``FilePathField`` now accept a storage backend
+  for listing choices without requiring access to a local filesystem.
+
 File Uploads
 ~~~~~~~~~~~~
 

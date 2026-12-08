@@ -8,6 +8,7 @@ import json
 import math
 import operator
 import os
+import posixpath
 import re
 import uuid
 from decimal import Decimal, DecimalException
@@ -1194,10 +1195,12 @@ class FilePathField(ChoiceField):
         recursive=False,
         allow_files=True,
         allow_folders=False,
+        storage=None,
         **kwargs,
     ):
         self.path, self.match, self.recursive = path, match, recursive
         self.allow_files, self.allow_folders = allow_files, allow_folders
+        self.storage = storage
         super().__init__(choices=(), **kwargs)
         self.set_choices()
 
@@ -1210,7 +1213,9 @@ class FilePathField(ChoiceField):
         if self.match is not None:
             self.match_re = re.compile(self.match)
 
-        if self.recursive:
+        if self.storage is not None:
+            self.choices.extend(self._storage_choices())
+        elif self.recursive:
             for root, dirs, files in sorted(os.walk(self.path)):
                 if self.allow_files:
                     for f in sorted(files):
@@ -1239,6 +1244,26 @@ class FilePathField(ChoiceField):
             self.choices.extend(choices)
 
         self.widget.choices = self.choices
+
+    def _storage_choices(self):
+        pending = [""]
+        while pending:
+            relative_path = pending.pop()
+            directories, files = self.storage.listdir(
+                posixpath.join(self.path, relative_path) if relative_path else self.path
+            )
+            entries = [*files] if self.allow_files else []
+            if self.allow_folders:
+                entries.extend(directories)
+            for name in sorted(entries):
+                if self.match is None or self.match_re.search(name):
+                    label = posixpath.join(relative_path, name)
+                    yield posixpath.join(self.path, label), label
+            if self.recursive:
+                pending.extend(
+                    posixpath.join(relative_path, name)
+                    for name in sorted(directories, reverse=True)
+                )
 
 
 class SplitDateTimeField(MultiValueField):

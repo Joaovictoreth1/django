@@ -1220,16 +1220,17 @@ periodically via e.g. cron).
 ``FilePathField``
 -----------------
 
-.. class:: FilePathField(path='', match=None, recursive=False, allow_files=True, allow_folders=False, max_length=100, **options)
+.. class:: FilePathField(path='', match=None, recursive=False, allow_files=True, allow_folders=False, max_length=100, storage=None, **options)
 
 A :class:`CharField` whose choices are limited to the filenames in a certain
-directory on the filesystem. Has some special arguments, of which the first is
-**required**:
+directory on the filesystem or in a storage backend. Has some special
+arguments, of which the first is **required**:
 
 .. attribute:: FilePathField.path
 
-    Required. The absolute filesystem path to a directory from which this
-    :class:`FilePathField` should get its choices. Example: ``"/home/images"``.
+    Required. The directory from which this :class:`FilePathField` should get
+    its choices. By default, this is an absolute filesystem path, such as
+    ``"/home/images"``.
 
     ``path`` may also be a callable, such as a function to dynamically set the
     path at runtime. Example::
@@ -1270,6 +1271,15 @@ directory on the filesystem. Has some special arguments, of which the first is
     Optional. Either ``True`` or ``False``. Default is ``False``. Specifies
     whether folders in the specified location should be included. Either this
     or :attr:`~FilePathField.allow_files` must be ``True``.
+
+.. attribute:: FilePathField.storage
+
+    .. versionadded:: 6.2
+
+    An optional :class:`~django.core.files.storage.Storage` instance passed to
+    the generated :class:`~django.forms.FilePathField`. With a storage backend,
+    :attr:`~FilePathField.path` and the stored values are relative to the
+    storage root. The storage instance must be serializable by migrations.
 
 The one potential gotcha is that :attr:`~FilePathField.match` applies to the
 base filename, not the full path. So, this example::

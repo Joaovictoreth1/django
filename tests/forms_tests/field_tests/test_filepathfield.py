@@ -2,6 +2,8 @@ import os.path
 import tempfile
 
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage
 from django.forms import FilePathField
 from django.test import SimpleTestCase
 
@@ -44,6 +46,34 @@ class FilePathFieldTest(SimpleTestCase):
     def test_nonexistent_path(self):
         with self.assertRaisesMessage(FileNotFoundError, "nonexistent"):
             FilePathField(path="nonexistent")
+
+    def test_storage_recursive(self):
+        storage = InMemoryStorage()
+        for name in ("docs/sub/guide.txt", "docs/intro.txt", "docs/image.png"):
+            storage.save(name, ContentFile(name))
+        field = FilePathField(
+            "docs", storage=storage, recursive=True, match=r"\.txt$", required=False
+        )
+        self.assertEqual(
+            field.choices,
+            [
+                ("", "- Select an option -"),
+                ("docs/intro.txt", "intro.txt"),
+                ("docs/sub/guide.txt", "sub/guide.txt"),
+            ],
+        )
+        storage.save("docs/sub/extra.txt", ContentFile("extra"))
+        field.set_choices()
+        self.assertEqual(field.widget.choices, field.choices)
+        self.assertIn(("docs/sub/extra.txt", "sub/extra.txt"), field.choices)
+
+    def test_storage_folders_only(self):
+        storage = InMemoryStorage()
+        storage.save("docs/sub/guide.txt", ContentFile("guide"))
+        field = FilePathField(
+            "docs", storage=storage, allow_files=False, allow_folders=True
+        )
+        self.assertEqual(field.choices, [("docs/sub", "sub")])
 
     def test_no_options(self):
         f = FilePathField(path=self.path)

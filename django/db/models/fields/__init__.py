@@ -2023,6 +2023,7 @@ class EmailField(CharField):
 
 class FilePathField(Field):
     description = _("File path")
+    non_db_attrs = Field.non_db_attrs + ("storage",)
 
     def __init__(
         self,
@@ -2033,10 +2034,13 @@ class FilePathField(Field):
         recursive=False,
         allow_files=True,
         allow_folders=False,
+        *,
+        storage=None,
         **kwargs,
     ):
         self.path, self.match, self.recursive = path, match, recursive
         self.allow_files, self.allow_folders = allow_files, allow_folders
+        self.storage = storage
         kwargs.setdefault("max_length", 100)
         super().__init__(verbose_name, name, **kwargs)
 
@@ -2070,6 +2074,8 @@ class FilePathField(Field):
             kwargs["allow_files"] = self.allow_files
         if self.allow_folders is not False:
             kwargs["allow_folders"] = self.allow_folders
+        if self.storage is not None:
+            kwargs["storage"] = self.storage
         if kwargs.get("max_length") == 100:
             del kwargs["max_length"]
         return name, path, args, kwargs
@@ -2081,6 +2087,8 @@ class FilePathField(Field):
         return str(value)
 
     def formfield(self, **kwargs):
+        if self.storage is not None:
+            kwargs.setdefault("storage", self.storage)
         return super().formfield(
             **{
                 "path": self.path() if callable(self.path) else self.path,
