@@ -236,7 +236,8 @@ Error Reporting
 File Storage
 ~~~~~~~~~~~~
 
-* ...
+* The model and form versions of ``FilePathField`` now accept a storage backend
+  for listing choices without requiring access to a local filesystem.
 
 File Uploads
 ~~~~~~~~~~~~

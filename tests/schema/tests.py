@@ -6,6 +6,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core.exceptions import FieldError
+from django.core.files.storage import InMemoryStorage
 from django.core.management.color import no_style
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import (
@@ -33,6 +34,7 @@ from django.db.models import (
     DecimalField,
     DurationField,
     F,
+    FilePathField,
     FloatField,
     ForeignKey,
     ForeignObject,
@@ -5076,6 +5078,23 @@ class SchemaTests(TransactionTestCase):
             editor.alter_field(Author, old_field, new_field, strict=True)
         with connection.schema_editor() as editor, self.assertNumQueries(0):
             editor.alter_field(Author, new_field, old_field, strict=True)
+
+    @isolate_apps("schema")
+    def test_alter_filepathfield_storage_noop(self):
+        class Document(Model):
+            attachment = FilePathField(path="docs")
+
+            class Meta:
+                app_label = "schema"
+
+        with connection.schema_editor() as editor:
+            editor.create_model(Document)
+        self.isolated_local_models.append(Document)
+        old_field = Document._meta.get_field("attachment")
+        new_field = FilePathField(path="docs", storage=InMemoryStorage())
+        new_field.set_attributes_from_name("attachment")
+        with connection.schema_editor() as editor, self.assertNumQueries(0):
+            editor.alter_field(Document, old_field, new_field, strict=True)
 
     def test_add_textfield_unhashable_default(self):
         # Create the table
