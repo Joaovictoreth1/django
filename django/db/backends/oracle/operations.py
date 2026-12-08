@@ -356,6 +356,8 @@ END;
     def lookup_cast(self, lookup_type, internal_type=None):
         if lookup_type in ("iexact", "icontains", "istartswith", "iendswith"):
             return "UPPER(%s)"
+        if internal_type == "TextField" and lookup_type in ("regex", "iregex"):
+            return "%s"
         if lookup_type != "isnull" and internal_type in (
             "BinaryField",
             "TextField",

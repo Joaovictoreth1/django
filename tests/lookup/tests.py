@@ -1384,6 +1384,16 @@ class LookupTests(TestCase):
             [suffix],
         )
 
+    def test_reverse_regex_long_text_subject(self):
+        prefix = "x" * 40000
+        matches = Author.objects.create(name="Suffix$", bio=prefix + "Suffix")
+        other_case = Author.objects.create(name="Suffix$", bio=prefix + "suffix")
+        Author.objects.create(name="Suffix$", bio=prefix)
+        self.assertCountEqual(Author.objects.filter(name__revregex=F("bio")), [matches])
+        self.assertCountEqual(
+            Author.objects.filter(name__irevregex=F("bio")), [matches, other_case]
+        )
+
     def test_regex(self):
         # Create some articles with a bit more interesting headlines for
         # testing field lookups.
