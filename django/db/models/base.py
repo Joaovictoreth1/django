@@ -423,7 +423,9 @@ class ModelBase(type):
             if opts.order_with_respect_to.remote_field:
                 wrt = opts.order_with_respect_to
                 remote = wrt.remote_field.model
-                lazy_related_operation(make_foreign_order_accessors, cls, remote)
+                lazy_related_operation(
+                    make_foreign_order_accessors, cls, remote, relation=wrt.remote_field
+                )
 
         # Give the class a docstring -- its definition.
         if cls.__doc__ is None:
@@ -2567,17 +2569,21 @@ def method_get_order(self, ordered_obj):
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 
 
-def make_foreign_order_accessors(model, related_model):
-    setattr(
-        related_model,
-        "get_%s_order" % model.__name__.lower(),
-        partialmethod(method_get_order, model),
-    )
-    setattr(
-        related_model,
-        "set_%s_order" % model.__name__.lower(),
-        partialmethod(method_set_order, model),
-    )
+def make_foreign_order_accessors(model, related_model, *, relation=None):
+    for action, method in (("get", method_get_order), ("set", method_set_order)):
+        setattr(
+            related_model,
+            f"{action}_{model._meta.model_name}_order",
+            partialmethod(method, model),
+        )
+    if relation is not None and relation.related_name and not relation.hidden:
+        get_name = f"get_{relation.related_name}_order"
+        set_name = f"set_{relation.related_name}_order"
+        if not hasattr(related_model, get_name) and not hasattr(
+            related_model, set_name
+        ):
+            setattr(related_model, get_name, partialmethod(method_get_order, model))
+            setattr(related_model, set_name, partialmethod(method_set_order, model))
 
 
 ########

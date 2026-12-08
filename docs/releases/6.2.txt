@@ -302,6 +302,11 @@ Models
 * The :attr:`.ManyToManyField.through` option now supports app label and model
   name placeholders on abstract models.
 
+* :attr:`~django.db.models.Options.order_with_respect_to` now also provides
+  ordering accessors named after a relation's
+  :attr:`~django.db.models.ForeignKey.related_name`, allowing related models
+  with the same name to have independent accessors.
+
 Requests and Responses
 ~~~~~~~~~~~~~~~~~~~~~~
 
