@@ -5,7 +5,7 @@ from django.contrib.sites.models import Site
 from django.contrib.syndication import views
 from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.utils import requires_tz_support
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -22,6 +22,55 @@ from django.utils.xmlutils import UnserializableContentError
 from .models import Article, Entry
 
 TZ = timezone.get_default_timezone()
+
+
+class AtomContentTests(SimpleTestCase):
+    def test_inline_content(self):
+        feed = Atom1Feed(
+            title="Example", link="https://example.com/", description="Example feed"
+        )
+        html = "<p>Full story & more</p>"
+        for i, kwargs in enumerate(
+            [
+                {},
+                {"content": "Full story & more"},
+                {"content": html, "content_type": "html"},
+                {"content": ""},
+            ]
+        ):
+            feed.add_item("Story", f"https://example.com/{i}", "Summary", **kwargs)
+
+        doc = minidom.parseString(feed.writeString("utf-8"))
+        entries = doc.getElementsByTagName("entry")
+        self.assertEqual(len(entries[0].getElementsByTagName("content")), 0)
+        for entry, (expected_type, expected_text) in zip(
+            entries[1:],
+            [("text", "Full story & more"), ("html", html), ("text", "")],
+            strict=True,
+        ):
+            with self.subTest(expected_type=expected_type, expected_text=expected_text):
+                content = entry.getElementsByTagName("content")[0]
+                self.assertEqual(content.getAttribute("type"), expected_type)
+                self.assertFalse(content.getElementsByTagName("p"))
+                text = content.firstChild.wholeText if content.firstChild else ""
+                self.assertEqual(text, expected_text)
+                self.assertEqual(
+                    entry.getElementsByTagName("summary")[0].firstChild.wholeText,
+                    "Summary",
+                )
+
+    def test_unsupported_content_type(self):
+        feed = Atom1Feed(
+            title="Example", link="https://example.com/", description="Example feed"
+        )
+        with self.assertRaisesMessage(ValueError, "Atom content type must be"):
+            feed.add_item(
+                "Story",
+                "https://example.com/story",
+                "Summary",
+                content="<div>Story</div>",
+                content_type="xhtml",
+            )
 
 
 class FeedTestCase(TestCase):

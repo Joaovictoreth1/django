@@ -497,6 +497,20 @@ compatibility
 
     Spec: :rfc:`4287`
 
+    .. method:: add_item(..., content=None, content_type="text")
+
+        .. versionchanged:: 6.2
+
+            The ``content`` and ``content_type`` arguments were added.
+
+        Accepts the same arguments as :meth:`SyndicationFeed.add_item`, plus
+        two keyword-only arguments to include the full entry body in an Atom
+        ``content`` element, independently of the summary. If ``content`` is
+        ``None``, the element is omitted. Otherwise, omit ``content_type`` or
+        set it to ``"text"`` for plain text, or use ``"html"`` for HTML.
+        Both are escaped as XML character data. Other content types raise
+        :exc:`ValueError`.
+
 ``django.utils.functional``
 ===========================
 

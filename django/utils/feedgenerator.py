@@ -421,6 +421,14 @@ class Atom1Feed(SyndicationFeed):
     content_type = "application/atom+xml; charset=utf-8"
     ns = "http://www.w3.org/2005/Atom"
 
+    def add_item(self, *args, content=None, content_type="text", **kwargs):
+        if content is not None:
+            if content_type not in ("text", "html"):
+                raise ValueError("Atom content type must be 'text' or 'html'.")
+            kwargs["content"] = str(content)
+            kwargs["content_type"] = content_type
+        super().add_item(*args, **kwargs)
+
     def write(self, outfile, encoding):
         handler = SimplerXMLGenerator(outfile, encoding, short_empty_elements=True)
         handler.startDocument()
@@ -497,6 +505,11 @@ class Atom1Feed(SyndicationFeed):
         # Summary.
         if item["description"] is not None:
             handler.addQuickElement("summary", item["description"], {"type": "html"})
+
+        if "content" in item:
+            handler.addQuickElement(
+                "content", item["content"], {"type": item["content_type"]}
+            )
 
         # Enclosures.
         for enclosure in item["enclosures"]:

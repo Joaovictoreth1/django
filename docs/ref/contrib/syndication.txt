@@ -297,6 +297,15 @@ Currently available feed types are:
 * :class:`django.utils.feedgenerator.RssUserland091Feed` (RSS 0.91.)
 * :class:`django.utils.feedgenerator.Atom1Feed` (Atom 1.0.)
 
+To include full HTML content in addition to an Atom entry's summary, pass
+``content`` and ``content_type`` through ``item_extra_kwargs()``::
+
+    class MyFeed(Feed):
+        feed_type = Atom1Feed
+
+        def item_extra_kwargs(self, item):
+            return {"content": item.body, "content_type": "html"}
+
 Enclosures
 ----------
 
