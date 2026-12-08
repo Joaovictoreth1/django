@@ -1,5 +1,8 @@
 import datetime
+import logging
+from contextlib import ExitStack
 
+from django.conf import settings
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.admin.utils import (
     display_for_field,
@@ -17,7 +20,7 @@ from django.contrib.admin.views.main import (
     SEARCH_VAR,
 )
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
-from django.db import models
+from django.db import connections, models
 from django.db.models.constants import LOOKUP_SEP
 from django.template import Library
 from django.template.loader import get_template
@@ -32,6 +35,7 @@ from django.utils.translation import gettext as _
 from .base import InclusionAdminNode
 
 register = Library()
+logger = logging.getLogger("django.contrib.admin")
 
 
 @register.simple_tag
@@ -332,11 +336,48 @@ class ResultList(list):
 
 def results(cl):
     if cl.formset:
-        for res, form in zip(cl.result_list, cl.formset.forms):
-            yield ResultList(form, items_for_result(cl, res, form))
-    else:
-        for res in cl.result_list:
-            yield ResultList(None, items_for_result(cl, res, None))
+        return (
+            ResultList(form, items_for_result(cl, res, form))
+            for res, form in zip(cl.result_list, cl.formset.forms)
+        )
+    return (ResultList(None, items_for_result(cl, res, None)) for res in cl.result_list)
+
+
+def results_with_query_warning(cl):
+    rows = results(cl)
+    if (
+        not settings.DEBUG
+        or not logger.isEnabledFor(logging.WARNING)
+        or len(cl.result_list) < 2
+    ):
+        return list(rows)
+    seen_queries = set()
+    row_queries = set()
+
+    def record_query(execute, sql, params, many, context):
+        row_queries.add((context["connection"].alias, sql))
+        return execute(sql, params, many, context)
+
+    rendered_rows = []
+    with ExitStack() as stack:
+        for connection in connections.all():
+            stack.enter_context(connection.execute_wrapper(record_query))
+        for row in rows:
+            rendered_rows.append(row)
+            if not seen_queries.isdisjoint(row_queries):
+                break
+            seen_queries.update(row_queries)
+            row_queries.clear()
+        else:
+            return rendered_rows
+    logger.warning(
+        "Repeated database queries while rendering rows of the %s changelist. "
+        "Check list_display callables and consider using list_select_related "
+        "or prefetch_related().",
+        cl.opts.label,
+    )
+    rendered_rows.extend(rows)
+    return rendered_rows
 
 
 def result_hidden_fields(cl):
@@ -360,7 +401,7 @@ def result_list(cl):
         "result_hidden_fields": list(result_hidden_fields(cl)),
         "result_headers": headers,
         "num_sorted_fields": num_sorted_fields,
-        "results": list(results(cl)),
+        "results": results_with_query_warning(cl),
     }
 
 

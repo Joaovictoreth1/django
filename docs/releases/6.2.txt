@@ -127,6 +127,11 @@ Minor features
 * The admin's ``submit_line.html`` template now provides
   :ref:`blocks for individual controls <admin-templates-overridden-per-app-or-model>`.
 
+* With :setting:`DEBUG` enabled, the admin logs a warning to
+  ``django.contrib.admin`` when rendering the changelist issues the same SQL
+  query for multiple rows. This can help detect queries in
+  :attr:`.ModelAdmin.list_display` callables.
+
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
