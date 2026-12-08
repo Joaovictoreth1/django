@@ -46,6 +46,15 @@ class GEOSFunc:
         # as the first argument.
         return self.cfunc(self.thread_context.handle.ptr, *args)
 
+    def bind_context(self):
+        context = self.thread_context.handle
+        cfunc = self.cfunc
+
+        def call(*args):
+            return cfunc(context.ptr, *args)
+
+        return call
+
     def __str__(self):
         return self.cfunc.__name__
 

@@ -146,7 +146,7 @@ class IOBase(GEOSBase):
         self.ptr = self._constructor()
         # Loading the real destructor function at this point as doing it in
         # __del__ is too late (import error).
-        self.destructor.func
+        self.destructor = self.destructor.func.bind_context()
 
 
 # ### Base WKB/WKT Reading and Writing objects ###
