@@ -132,6 +132,9 @@ Minor features
   query for multiple rows. This can help detect queries in
   :attr:`.ModelAdmin.list_display` callables.
 
+* The admin changelist reuses equivalent unfiltered foreign key query results
+  when rendering standard select widgets for :attr:`.ModelAdmin.list_editable`.
+
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
