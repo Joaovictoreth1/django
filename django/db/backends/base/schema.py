@@ -1022,34 +1022,40 @@ class BaseDatabaseSchemaEditor:
                 fks_dropped.add((old_field.column,))
                 self.execute(self._delete_fk_sql(model, fk_name))
         became_primary_key = self._field_became_primary_key(old_field, new_field)
-        primary_key_changed = old_field.primary_key != new_field.primary_key
         old_collation = old_db_params.get("collation")
         new_collation = new_db_params.get("collation")
+        rebuild_primary_key_fks = (
+            old_field.unique
+            and new_field.unique
+            and old_field.primary_key != new_field.primary_key
+        )
         drop_foreign_keys = (
             self.connection.features.supports_foreign_keys
             and old_field.unique
             and new_field.unique
             and (
-                primary_key_changed
+                rebuild_primary_key_fks
                 or old_type != new_type
                 or old_collation != new_collation
             )
         )
         related_objects = []
         if drop_foreign_keys or became_primary_key:
-            related_objects = [
-                (old_rel, new_rel)
-                for old_rel, new_rel in _related_non_m2m_objects(old_field, new_field)
-                if old_rel.field.column is not None
-                and new_rel.field.column is not None
-                and new_rel.related_model._meta.can_migrate(self.connection)
-                and router.allow_migrate_model(
-                    self.connection.alias, new_rel.related_model
-                )
-            ]
+            related_objects = list(_related_non_m2m_objects(old_field, new_field))
+            if rebuild_primary_key_fks:
+                related_objects = [
+                    (old_rel, new_rel)
+                    for old_rel, new_rel in related_objects
+                    if old_rel.field.column is not None
+                    and new_rel.field.column is not None
+                    and new_rel.related_model._meta.can_migrate(self.connection)
+                    and router.allow_migrate_model(
+                        self.connection.alias, new_rel.related_model
+                    )
+                ]
         if drop_foreign_keys:
             for old_rel, new_rel in related_objects:
-                if not old_rel.field.db_constraint:
+                if rebuild_primary_key_fks and not old_rel.field.db_constraint:
                     continue
                 rel_fk_names = self._constraint_names(
                     new_rel.related_model, [new_rel.field.column], foreign_key=True
@@ -1310,9 +1316,7 @@ class BaseDatabaseSchemaEditor:
             old_rel_db_params = old_rel.field.db_parameters(connection=self.connection)
             old_rel_collation = old_rel_db_params.get("collation")
             if (
-                primary_key_changed
-                and old_field.unique
-                and new_field.unique
+                rebuild_primary_key_fks
                 and old_rel_db_params["type"] == rel_type
                 and old_rel_collation == rel_collation
             ):

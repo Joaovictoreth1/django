@@ -2838,6 +2838,48 @@ class OperationTests(OperationTestBase):
         self.unapply_operations(app_label, project_state, operations)
 
     @skipUnlessDBFeature("supports_foreign_keys")
+    def test_alter_field_pk_type_with_routed_auto_created_through_model(self):
+        app_label = "test_alflpkm2m"
+
+        class Router:
+            def allow_migrate(self, db, app_label_, model_name=None, **hints):
+                if app_label_ == app_label and "model" in hints:
+                    return not hints["model"]._meta.auto_created
+
+        with self.settings(DATABASE_ROUTERS=[Router()]):
+            project_state = self.apply_operations(
+                app_label,
+                ProjectState(),
+                [
+                    migrations.CreateModel(
+                        "Pony",
+                        fields=[("id", models.AutoField(primary_key=True))],
+                    ),
+                    migrations.CreateModel(
+                        "Stable",
+                        fields=[
+                            ("id", models.AutoField(primary_key=True)),
+                            ("ponies", models.ManyToManyField("Pony")),
+                        ],
+                    ),
+                ],
+            )
+            pony = project_state.apps.get_model(app_label, "Pony")
+            stable = project_state.apps.get_model(app_label, "Stable")
+            through_table = stable.ponies.through._meta.db_table
+            target_table = pony._meta.db_table
+            self.assertFKExists(through_table, ["pony_id"], (target_table, "id"))
+            operations = [
+                migrations.AlterField(
+                    "Pony", "id", models.BigAutoField(primary_key=True)
+                )
+            ]
+            self.apply_operations(app_label, project_state.clone(), operations)
+            self.assertFKExists(through_table, ["pony_id"], (target_table, "id"))
+            self.unapply_operations(app_label, project_state, operations)
+            self.assertFKExists(through_table, ["pony_id"], (target_table, "id"))
+
+    @skipUnlessDBFeature("supports_foreign_keys")
     def test_alter_field_pk_fk(self):
         """
         Tests the AlterField operation on primary keys changes any FKs pointing
