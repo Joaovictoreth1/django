@@ -248,6 +248,18 @@ instance. Strictly speaking, this is not a model signal since it is sent by the
 :data:`pre_save`/:data:`post_save` and :data:`pre_delete`/:data:`post_delete`
 when it comes to tracking changes to models, it is included here.
 
+Directly saving or deleting an intermediary instance sends the corresponding
+model signals but does not send ``m2m_changed``. This also applies to
+automatically created intermediary models.
+
+.. versionchanged:: 6.2
+
+    Automatically created intermediary models now send save and delete
+    signals like explicitly declared intermediary models. This includes
+    delete signals for rows removed through a related manager. Adding
+    through a related manager still uses bulk insertion, which does not
+    send save signals.
+
 Arguments sent with this signal:
 
 ``sender``

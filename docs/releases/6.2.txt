@@ -356,7 +356,8 @@ Serialization
 Signals
 ~~~~~~~
 
-* ...
+* Automatically created many-to-many intermediary models now send the same
+  save and delete signals as explicitly declared intermediary models.
 
 Tasks
 ~~~~~

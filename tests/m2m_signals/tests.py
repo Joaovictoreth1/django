@@ -29,6 +29,31 @@ class ManyToManySignalsTest(TestCase):
     def setUp(self):
         self.m2m_changed_messages = []
 
+    def test_auto_created_through_model_save_and_delete_signals(self):
+        through = Car.default_parts.through
+        events = []
+        model_signals = (
+            models.signals.pre_save,
+            models.signals.post_save,
+            models.signals.pre_delete,
+            models.signals.post_delete,
+        )
+
+        def receiver(signal, sender, instance, **kwargs):
+            events.append((signal, instance.car_id, instance.part_id))
+
+        for signal in model_signals:
+            signal.connect(receiver, sender=through)
+            self.addCleanup(signal.disconnect, receiver, sender=through)
+
+        link = through.objects.create(car=self.vw, part=self.wheelset)
+        link.delete()
+
+        self.assertEqual(
+            events,
+            [(signal, self.vw.pk, self.wheelset.pk) for signal in model_signals],
+        )
+
     def m2m_changed_signal_receiver(self, signal, sender, **kwargs):
         message = {
             "instance": kwargs["instance"],
