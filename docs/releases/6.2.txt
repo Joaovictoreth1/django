@@ -411,7 +411,11 @@ Database backend API
 This section describes changes that may be needed in third-party database
 backends.
 
-* ...
+* Backends may override ``DatabaseValidation.check_model(model)`` to return
+  backend-specific :doc:`system check messages </ref/checks>`. Django calls
+  this method on each database selected for checking on which the model can
+  migrate, subject to database routers. The default implementation returns
+  an empty list.
 
 :mod:`django.contrib.admin`
 ---------------------------
