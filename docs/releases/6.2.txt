@@ -163,6 +163,9 @@ Minor features
 * :class:`~django.contrib.gis.gdal.DataSource` now preserves millisecond
   precision when reading time and datetime fields.
 
+* GEOS readers and writers now reuse their original GEOS context during
+  cleanup, avoiding an extra context allocation when a worker thread exits.
+
 :mod:`django.contrib.messages`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -255,10 +258,18 @@ File Storage
 * The :func:`django.views.static.serve` development view can now serve files
   from a :class:`~django.core.files.storage.Storage` backend.
 
+* The model and form versions of ``FilePathField`` now accept a storage backend
+  for listing choices without requiring access to a local filesystem.
+
+* :class:`~django.core.files.storage.FileSystemStorage` now accepts a
+  ``buffering`` option to control how files are buffered when opened.
+
 File Uploads
 ~~~~~~~~~~~~
 
-* ...
+* The new :meth:`~django.core.files.uploadedfile.UploadedFile.as_local_file`
+  context manager lets libraries that require a filesystem path read an
+  uploaded file regardless of whether it was uploaded to memory or disk.
 
 Forms
 ~~~~~
@@ -329,6 +340,9 @@ Migrations
 * Migrations can now serialize classes that define a
   :ref:`deconstruct() class method <deconstructing-classes>`, such as model
   bases created by a factory.
+
+* Migrations can now promote a unique field referenced by a foreign key to a
+  primary key without dropping the foreign key from the model.
 
 Models
 ~~~~~~
@@ -481,7 +495,11 @@ Database backend API
 This section describes changes that may be needed in third-party database
 backends.
 
-* ...
+* Backends may override ``DatabaseValidation.check_model(model)`` to return
+  backend-specific :doc:`system check messages </ref/checks>`. Django calls
+  this method on each database selected for checking on which the model can
+  migrate, subject to database routers. The default implementation returns
+  an empty list.
 
 :mod:`django.contrib.admin`
 ---------------------------

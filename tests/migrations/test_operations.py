@@ -1,5 +1,6 @@
 import math
 from decimal import Decimal
+from unittest import mock
 
 from django.core.exceptions import FieldDoesNotExist
 from django.db import IntegrityError, connection, migrations, models, transaction
@@ -2708,6 +2709,175 @@ class OperationTests(OperationTestBase):
             operation.database_backwards(
                 "test_alflpk", editor, new_state, project_state
             )
+
+    @skipUnlessDBFeature("supports_foreign_keys")
+    def test_promote_referenced_unique_field_to_primary_key(self):
+        app_label = "test_natural_pk"
+        project_state = self.apply_operations(
+            app_label,
+            ProjectState(),
+            [
+                migrations.CreateModel(
+                    "Recording",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        ("key", models.PositiveIntegerField(unique=True)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    "Tag",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        (
+                            "recording",
+                            models.ForeignKey(
+                                f"{app_label}.Recording", models.CASCADE, to_field="key"
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+        recording = project_state.apps.get_model(app_label, "Recording")
+        tag = project_state.apps.get_model(app_label, "Tag")
+        recording.objects.create(key=20)
+        tag_pk = tag.objects.create(recording_id=20).pk
+
+        operations = [
+            migrations.RemoveField("Recording", "id"),
+            migrations.AlterField(
+                "Recording", "key", models.PositiveIntegerField(primary_key=True)
+            ),
+        ]
+        new_state = self.apply_operations(app_label, project_state.clone(), operations)
+        recording = new_state.apps.get_model(app_label, "Recording")
+        tag = new_state.apps.get_model(app_label, "Tag")
+        self.assertEqual(tag.objects.get(pk=tag_pk).recording.pk, 20)
+        self.assertFKExists(
+            tag._meta.db_table, ["recording_id"], (recording._meta.db_table, "key")
+        )
+        with self.assertRaises(IntegrityError), atomic():
+            tag.objects.create(recording_id=21)
+            connection.check_constraints()
+
+        self.unapply_operations(app_label, project_state, operations)
+        recording = project_state.apps.get_model(app_label, "Recording")
+        tag = project_state.apps.get_model(app_label, "Tag")
+        self.assertEqual(tag.objects.get(pk=tag_pk).recording.key, 20)
+        self.assertFKExists(
+            tag._meta.db_table, ["recording_id"], (recording._meta.db_table, "key")
+        )
+        with self.assertRaises(IntegrityError), atomic():
+            tag.objects.create(recording_id=21)
+            connection.check_constraints()
+
+    @skipUnlessDBFeature("supports_foreign_keys")
+    def test_swap_primary_key_referenced_by_foreign_object(self):
+        app_label = "test_natural_pk_virtual"
+        project_state = self.set_up_primary_key_reference(
+            app_label,
+            models.ForeignObject(
+                "Recording",
+                models.CASCADE,
+                from_fields=["id"],
+                to_fields=["key"],
+            ),
+        )
+        with mock.patch.object(connection.features, "truncates_names", True):
+            self.swap_primary_key(app_label, project_state)
+
+    @skipUnlessDBFeature("supports_foreign_keys")
+    def test_swap_primary_key_referenced_by_routed_model(self):
+        app_label = "test_natural_pk_routed"
+
+        class Router:
+            def allow_migrate(self, db, app_label_, model_name=None, **hints):
+                if app_label_ == app_label and model_name == "tag":
+                    return False
+
+        with self.settings(DATABASE_ROUTERS=[Router()]):
+            project_state = self.set_up_primary_key_reference(
+                app_label,
+                models.ForeignKey("Recording", models.CASCADE, to_field="key"),
+            )
+            tag_table = project_state.apps.get_model(app_label, "Tag")._meta.db_table
+            self.assertTableNotExists(tag_table)
+            self.swap_primary_key(app_label, project_state)
+            self.assertTableNotExists(tag_table)
+
+    def set_up_primary_key_reference(self, app_label, field):
+        return self.apply_operations(
+            app_label,
+            ProjectState(),
+            [
+                migrations.CreateModel(
+                    "Recording",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        ("key", models.PositiveIntegerField(unique=True)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    "Tag",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        ("recording", field),
+                    ],
+                ),
+            ],
+        )
+
+    def swap_primary_key(self, app_label, project_state):
+        operations = [
+            migrations.RemoveField("Recording", "id"),
+            migrations.AlterField(
+                "Recording", "key", models.PositiveIntegerField(primary_key=True)
+            ),
+        ]
+        self.apply_operations(app_label, project_state.clone(), operations)
+        self.unapply_operations(app_label, project_state, operations)
+
+    @skipUnlessDBFeature("supports_foreign_keys")
+    def test_alter_field_pk_type_with_routed_auto_created_through_model(self):
+        app_label = "test_alflpkm2m"
+
+        class Router:
+            def allow_migrate(self, db, app_label_, model_name=None, **hints):
+                if app_label_ == app_label and "model" in hints:
+                    return not hints["model"]._meta.auto_created
+
+        with self.settings(DATABASE_ROUTERS=[Router()]):
+            project_state = self.apply_operations(
+                app_label,
+                ProjectState(),
+                [
+                    migrations.CreateModel(
+                        "Pony",
+                        fields=[("id", models.AutoField(primary_key=True))],
+                    ),
+                    migrations.CreateModel(
+                        "Stable",
+                        fields=[
+                            ("id", models.AutoField(primary_key=True)),
+                            ("ponies", models.ManyToManyField("Pony")),
+                        ],
+                    ),
+                ],
+            )
+            pony = project_state.apps.get_model(app_label, "Pony")
+            stable = project_state.apps.get_model(app_label, "Stable")
+            through_table = stable.ponies.through._meta.db_table
+            target_table = pony._meta.db_table
+            self.assertFKExists(through_table, ["pony_id"], (target_table, "id"))
+            operations = [
+                migrations.AlterField(
+                    "Pony", "id", models.BigAutoField(primary_key=True)
+                )
+            ]
+            self.apply_operations(app_label, project_state.clone(), operations)
+            self.assertFKExists(through_table, ["pony_id"], (target_table, "id"))
+            self.unapply_operations(app_label, project_state, operations)
+            self.assertFKExists(through_table, ["pony_id"], (target_table, "id"))
 
     @skipUnlessDBFeature("supports_foreign_keys")
     def test_alter_field_pk_fk(self):

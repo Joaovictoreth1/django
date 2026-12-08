@@ -10,6 +10,10 @@ class BaseDatabaseValidation:
     def check(self, **kwargs):
         return []
 
+    def check_model(self, model):
+        """Return backend-specific system check messages for the model."""
+        return []
+
     def check_field(self, field, **kwargs):
         errors = []
         # Backends may implement a check_field_type() method.

@@ -1,4 +1,6 @@
 import binascii
+from threading import Thread
+from unittest import mock
 
 from django.contrib.gis.geos import (
     GEOSGeometry,
@@ -9,10 +11,20 @@ from django.contrib.gis.geos import (
     WKTReader,
     WKTWriter,
 )
+from django.contrib.gis.geos.prototypes import io, threadsafe
 from django.test import SimpleTestCase
 
 
 class GEOSIOTest(SimpleTestCase):
+    def test_cached_reader_does_not_allocate_context_during_thread_cleanup(self):
+        with mock.patch.object(
+            threadsafe, "GEOSContextHandle", wraps=threadsafe.GEOSContextHandle
+        ) as context:
+            thread = Thread(target=io.wkt_r)
+            thread.start()
+            thread.join()
+        context.assert_called_once_with()
+
     def test01_wktreader(self):
         # Creating a WKTReader instance
         wkt_r = WKTReader()

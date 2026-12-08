@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
@@ -13,6 +14,37 @@ from django.test.utils import isolate_apps, override_settings, register_lookup
 
 class EmptyRouter:
     pass
+
+
+class DefaultOnlyRouter:
+    def allow_migrate(self, db, app_label, **hints):
+        return db == "default"
+
+
+@isolate_apps("invalid_models_tests")
+class BackendModelChecksTests(SimpleTestCase):
+    @override_settings(DATABASE_ROUTERS=[DefaultOnlyRouter()])
+    def test_backend_model_check(self):
+        class Model(models.Model):
+            pass
+
+        warning = Warning("Backend model warning.", obj=Model, id="test.W001")
+        with (
+            mock.patch.object(
+                connections["default"].validation,
+                "check_model",
+                return_value=[warning],
+                create=True,
+            ) as default_check,
+            mock.patch.object(
+                connections["other"].validation, "check_model", create=True
+            ) as other_check,
+        ):
+            self.assertEqual(Model.check(), [])
+            default_check.assert_not_called()
+            self.assertEqual(Model.check(databases=["default", "other"]), [warning])
+            default_check.assert_called_once_with(Model)
+            other_check.assert_not_called()
 
 
 def get_max_column_name_length():

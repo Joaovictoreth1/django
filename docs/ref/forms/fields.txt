@@ -693,12 +693,12 @@ For each field, we describe the default widget used if you don't specify
     * Error message keys: ``required``, ``invalid_choice``
 
     The field allows choosing from files inside a certain directory. It takes
-    five extra arguments; only ``path`` is required:
+    the following extra arguments; only ``path`` is required:
 
     .. attribute:: path
 
-        The absolute path to the directory whose contents you want listed. This
-        directory must exist.
+        The path to an existing directory whose contents you want listed.
+        By default, this is an absolute filesystem path.
 
     .. attribute:: recursive
 
@@ -722,6 +722,19 @@ For each field, we describe the default widget used if you don't specify
         Optional. Either ``True`` or ``False``. Default is ``False``. Specifies
         whether folders in the specified location should be included. Either
         this or :attr:`allow_files` must be ``True``.
+
+    .. attribute:: storage
+
+        .. versionadded:: 6.2
+
+        An optional :class:`~django.core.files.storage.Storage` instance that
+        supports :meth:`~django.core.files.storage.Storage.listdir`. If
+        provided, ``path`` is relative to the storage root (use ``""`` for the
+        root itself), and the field returns storage-relative names rather than
+        absolute filesystem paths. Choice labels are relative to ``path``.
+        Recursive listing calls ``listdir()`` once per directory visited.
+        With :class:`~django.core.files.storage.FileSystemStorage`, symbolic
+        links to directories are not traversed.
 
     ``FilePathField`` has the following method:
 
