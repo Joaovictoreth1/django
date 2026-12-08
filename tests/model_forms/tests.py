@@ -21,7 +21,6 @@ from django.forms.models import (
     ModelFormOptions,
     construct_instance,
     fields_for_model,
-    inlineformset_factory,
     model_to_dict,
     modelform_factory,
 )
@@ -3496,38 +3495,6 @@ class LimitChoicesToTests(TestCase):
                 fields_for_model(StumpJoke, [name])[name].queryset,
                 [self.threepwood, self.marley],
             )
-
-    def test_limit_choices_to_callable_with_inline_parent(self):
-        name = "has_fooled_today"
-
-        def limit_choices(*, instance):
-            if instance is None:
-                return {}
-            return {"pk": instance.most_recently_fooled_id}
-
-        field = StumpJoke._meta.get_field(name)
-        with mock.patch.object(field.remote_field, "limit_choices_to", limit_choices):
-            formset_class = inlineformset_factory(
-                Character, StumpJoke, fields=[name], extra=1
-            )
-            prefix = formset_class.get_default_prefix()
-            formset = formset_class(
-                {
-                    f"{prefix}-TOTAL_FORMS": "1",
-                    f"{prefix}-INITIAL_FORMS": "0",
-                    f"{prefix}-0-{name}": [self.threepwood.pk],
-                },
-                instance=self.threepwood,
-            )
-            for form in (formset.forms[0], formset.empty_form):
-                with self.subTest(prefix=form.prefix):
-                    self.assertSequenceEqual(
-                        form.fields[name].queryset, [self.threepwood]
-                    )
-            self.assertTrue(formset.is_valid(), formset.errors)
-            (joke,) = formset.save()
-            self.assertEqual(joke.most_recently_fooled, self.threepwood)
-            self.assertSequenceEqual(joke.has_fooled_today.all(), [self.threepwood])
 
     def test_limit_choices_to_callable_for_m2m_rel(self):
         """

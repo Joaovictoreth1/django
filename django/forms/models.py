@@ -1193,20 +1193,6 @@ class BaseInlineFormSet(BaseModelFormSet):
             return 0
         return super().initial_form_count()
 
-    def get_form_kwargs(self, index):
-        kwargs = super().get_form_kwargs(index)
-        if (
-            not self.instance._state.adding
-            and (index is None or index >= self.initial_form_count())
-            and kwargs.get("instance") is None
-        ):
-            instance = self.model()
-            (fk_value,) = self.fk.get_foreign_related_value(self.instance)
-            setattr(instance, self.fk.attname, fk_value)
-            self.fk.set_cached_value(instance, self.instance)
-            kwargs["instance"] = instance
-        return kwargs
-
     def _construct_form(self, i, **kwargs):
         form = super()._construct_form(i, **kwargs)
         if self.save_as_new:
