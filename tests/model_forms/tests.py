@@ -3467,6 +3467,35 @@ class LimitChoicesToTests(TestCase):
             stumpjokeform.fields["most_recently_fooled"].queryset, [self.threepwood]
         )
 
+    def test_limit_choices_to_callable_with_instance(self):
+        def limit_choices(*, instance):
+            if instance is None:
+                return {}
+            return {"pk": self.threepwood.pk if instance.funny else self.marley.pk}
+
+        name = "most_recently_fooled"
+        field = StumpJoke._meta.get_field(name)
+        with mock.patch.object(field.remote_field, "limit_choices_to", limit_choices):
+            form_class = modelform_factory(StumpJoke, fields=[name])
+            instance = StumpJoke(funny=True)
+            self.assertSequenceEqual(
+                form_class(instance=instance).fields[name].queryset,
+                [self.threepwood],
+            )
+            self.assertSequenceEqual(form_class().fields[name].queryset, [self.marley])
+            self.assertTrue(
+                form_class({name: self.threepwood.pk}, instance=instance).is_valid()
+            )
+            self.assertFalse(
+                form_class({name: self.marley.pk}, instance=instance).is_valid()
+            )
+            with self.assertRaises(ValidationError):
+                field.validate(self.marley.pk, instance)
+            self.assertCountEqual(
+                fields_for_model(StumpJoke, [name])[name].queryset,
+                [self.threepwood, self.marley],
+            )
+
     def test_limit_choices_to_callable_for_m2m_rel(self):
         """
         A ManyToManyField can use limit_choices_to as a callable (#2554).

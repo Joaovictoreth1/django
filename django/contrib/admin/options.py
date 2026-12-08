@@ -48,7 +48,7 @@ from django.core.exceptions import (
 from django.core.paginator import Paginator
 from django.db import models, router, transaction
 from django.db.models.constants import LOOKUP_SEP
-from django.db.models.utils import get_blank_choice_label
+from django.db.models.utils import get_blank_choice_label, resolve_limit_choices_to
 from django.forms.formsets import DELETION_FIELD_NAME, all_valid
 from django.forms.models import (
     BaseInlineFormSet,
@@ -508,11 +508,8 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         # ForeignKeyRawIdWidget, on the basis of ForeignKey.limit_choices_to,
         # are allowed to work.
         for fk_lookup in model._meta.related_fkey_lookups:
-            # As ``limit_choices_to`` can be a callable, invoke it here.
-            if callable(fk_lookup):
-                fk_lookup = fk_lookup()
             if (lookup, value) in widgets.url_params_from_lookup_dict(
-                fk_lookup
+                resolve_limit_choices_to(fk_lookup)
             ).items():
                 return True
 
