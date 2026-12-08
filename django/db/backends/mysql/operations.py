@@ -390,6 +390,12 @@ class DatabaseOperations(BaseDatabaseOperations):
                 "iregex",
             ):
                 lookup = "JSON_UNQUOTE(%s)"
+        elif (
+            internal_type == "UUIDField"
+            and self.connection.mysql_is_mariadb
+            and lookup_type in ("iexact", "icontains", "istartswith", "iendswith")
+        ):
+            lookup = "CAST(%s AS CHAR)"
         return lookup
 
     def on_conflict_suffix_sql(self, fields, on_conflict, update_fields, unique_fields):
