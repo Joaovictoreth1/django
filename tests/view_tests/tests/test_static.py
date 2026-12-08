@@ -6,13 +6,71 @@ from urllib.parse import quote
 
 from django.conf.urls.static import static
 from django.core.exceptions import ImproperlyConfigured
-from django.http import FileResponse, HttpResponseNotModified
-from django.test import SimpleTestCase, override_settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage
+from django.http import FileResponse, Http404, HttpResponseNotModified
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.utils.http import http_date
-from django.views.static import directory_index, was_modified_since
+from django.views.static import directory_index, serve, was_modified_since
 
 from .. import urls
 from ..urls import media_dir
+
+
+@override_settings(DEBUG=True)
+class StorageStaticTests(SimpleTestCase):
+    def setUp(self):
+        self.storage = InMemoryStorage()
+        self.name = self.storage.save("uploads/image.png", ContentFile(b"image data"))
+        self.request_factory = RequestFactory()
+
+    def test_serve_from_storage(self):
+        request = self.request_factory.get(f"/media/{self.name}")
+        response = serve(request, self.name, storage=self.storage)
+        self.addCleanup(response.close)
+        self.assertIsInstance(response, FileResponse)
+        self.assertEqual(response.headers["Content-Type"], "image/png")
+        modified = self.storage.get_modified_time(self.name).timestamp()
+        self.assertEqual(response.headers["Last-Modified"], http_date(modified))
+        self.assertEqual(b"".join(response), b"image data")
+
+    def test_storage_not_modified(self):
+        modified = self.storage.get_modified_time(self.name).timestamp()
+        request = self.request_factory.get(
+            f"/media/{self.name}", headers={"If-Modified-Since": http_date(modified)}
+        )
+        with mock.patch.object(self.storage.open(self.name), "close") as close:
+            response = serve(request, self.name, storage=self.storage)
+        self.assertIsInstance(response, HttpResponseNotModified)
+        close.assert_called_once_with()
+
+    def test_storage_without_modified_time(self):
+        request = self.request_factory.get(f"/media/{self.name}")
+        with mock.patch.object(
+            self.storage, "get_modified_time", side_effect=NotImplementedError
+        ):
+            response = serve(request, self.name, storage=self.storage)
+        self.addCleanup(response.close)
+        self.assertNotIn("Last-Modified", response.headers)
+        self.assertEqual(b"".join(response), b"image data")
+
+    def test_storage_missing_file_or_directory(self):
+        for name in ("absent.txt", "uploads", "", f"{self.name}/nested.txt"):
+            with self.subTest(name=name), self.assertRaises(Http404):
+                serve(
+                    self.request_factory.get(f"/media/{name}"),
+                    name,
+                    storage=self.storage,
+                )
+
+    @override_settings(DEBUG=False)
+    def test_storage_requires_debug(self):
+        with self.assertRaises(Http404):
+            serve(
+                self.request_factory.get(f"/media/{self.name}"),
+                self.name,
+                storage=self.storage,
+            )
 
 
 @override_settings(DEBUG=True, ROOT_URLCONF="view_tests.urls")

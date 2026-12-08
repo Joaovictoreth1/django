@@ -1,6 +1,7 @@
 import operator
 from functools import cached_property
 
+from django.db import OperationalError
 from django.db.backends.base.features import BaseDatabaseFeatures
 
 
@@ -68,6 +69,19 @@ class DatabaseFeatures(BaseDatabaseFeatures):
             return (10, 11)
         else:
             return (8, 4)
+
+    @cached_property
+    def supports_md5_and_sha1(self):
+        if self.connection.mysql_is_mariadb or self.connection.mysql_version < (9, 6):
+            return True
+        with self.connection.temporary_connection() as cursor:
+            try:
+                cursor.execute("SELECT MD5(''), SHA1('')")
+            except OperationalError as exc:
+                if exc.args[0] == 1305:  # ER_SP_DOES_NOT_EXIST
+                    return False
+                raise
+        return True
 
     @cached_property
     def test_collations(self):

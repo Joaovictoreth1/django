@@ -171,6 +171,16 @@ class TestQuerying(TestCase):
             [self.objs[1]],
         )
 
+    def test_icontains_expression(self):
+        self.assertSequenceEqual(
+            NullableUUIDModel.objects.annotate(
+                fragment=Concat(
+                    Value("8400"), Value("-E29B"), output_field=CharField()
+                ),
+            ).filter(field__icontains=F("fragment")),
+            [self.objs[1]],
+        )
+
     def test_startswith(self):
         self.assertSequenceEqualWithoutHyphens(
             NullableUUIDModel.objects.filter(field__startswith="550e8400e29b4"),
