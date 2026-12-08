@@ -37,9 +37,24 @@ def get_choices():
     return [(i, str(i)) for i in range(3)]
 
 
+def make_model_base(value, *, enabled):
+    class ModelBase:
+        options = value, enabled
+
+        @classmethod
+        def deconstruct(cls):
+            return f"{__name__}.make_model_base", (value,), {"enabled": enabled}
+
+    return ModelBase
+
+
 class DeconstructibleInstances:
     def deconstruct(self):
         return ("DeconstructibleInstances", [], {})
+
+
+class ModelBaseSubclass(make_model_base("inherited", enabled=False)):
+    pass
 
 
 @deconstructible
@@ -1005,6 +1020,30 @@ class WriterTests(SimpleTestCase):
         msg = "Cannot serialize class 'LocalClass': local classes cannot be imported."
         with self.assertRaisesMessage(ValueError, msg):
             MigrationWriter.serialize(LocalClass)
+
+    def test_serialize_factory_created_model_base(self):
+        base = make_model_base("value", enabled=True)
+        operation = migrations.CreateModel("Example", fields=[], bases=(base,))
+        (serialized_base,) = self.serialize_round_trip(operation.bases)
+        self.assertEqual(serialized_base.options, ("value", True))
+        serialized_operation, imports = OperationWriter(operation).serialize()
+        self.assertIn(
+            f"bases=({__name__}.make_model_base('value', enabled=True),),",
+            serialized_operation,
+        )
+        self.assertIn(f"import {__name__}", imports)
+
+    def test_serialize_type_with_instance_deconstruct(self):
+        self.assertIs(
+            self.serialize_round_trip(DeconstructibleInstances),
+            DeconstructibleInstances,
+        )
+
+    def test_serialize_type_with_inherited_class_deconstruct(self):
+        self.assertIs(
+            self.serialize_round_trip(ModelBaseSubclass),
+            ModelBaseSubclass,
+        )
 
     def test_database_on_delete_serializer_value(self):
         db_level_on_delete_options = [

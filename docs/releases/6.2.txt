@@ -308,6 +308,10 @@ Migrations
   different default. If an existing migration omitted ``max_length``, pin the
   historical value in that migration before changing the subclass default.
 
+* Migrations can now serialize classes that define a
+  :ref:`deconstruct() class method <deconstructing-classes>`, such as model
+  bases created by a factory.
+
 Models
 ~~~~~~
 
