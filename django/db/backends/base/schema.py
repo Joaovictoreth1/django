@@ -5,6 +5,7 @@ from itertools import chain
 
 from django.conf import settings
 from django.core.exceptions import FieldError
+from django.db import router
 from django.db.backends.ddl_references import (
     Columns,
     Expressions,
@@ -1036,13 +1037,22 @@ class BaseDatabaseSchemaEditor:
                 or old_collation != new_collation
             )
         )
-        related_objects = (
-            list(_related_non_m2m_objects(old_field, new_field))
-            if drop_foreign_keys or became_primary_key
-            else []
-        )
+        related_objects = []
+        if drop_foreign_keys or became_primary_key:
+            related_objects = [
+                (old_rel, new_rel)
+                for old_rel, new_rel in _related_non_m2m_objects(old_field, new_field)
+                if old_rel.field.column is not None
+                and new_rel.field.column is not None
+                and new_rel.related_model._meta.can_migrate(self.connection)
+                and router.allow_migrate_model(
+                    self.connection.alias, new_rel.related_model
+                )
+            ]
         if drop_foreign_keys:
-            for _old_rel, new_rel in related_objects:
+            for old_rel, new_rel in related_objects:
+                if not old_rel.field.db_constraint:
+                    continue
                 rel_fk_names = self._constraint_names(
                     new_rel.related_model, [new_rel.field.column], foreign_key=True
                 )
