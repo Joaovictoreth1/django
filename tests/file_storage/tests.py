@@ -8,6 +8,7 @@ import time
 import unittest
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 from urllib.request import urlopen
 
 from django.conf import DEFAULT_STORAGE_ALIAS, STATICFILES_STORAGE_ALIAS
@@ -43,6 +44,18 @@ FILE_SUFFIX_REGEX = "[A-Za-z0-9]{7}"
 
 
 class FileSystemStorageTests(unittest.TestCase):
+    def test_open_buffering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            storage = FileSystemStorage(location=directory, buffering=64 * 1024)
+            path = Path(directory) / "example"
+            path.write_bytes(b"example contents")
+            with mock.patch(
+                "django.core.files.storage.filesystem.open", wraps=open, create=True
+            ) as file_open:
+                with storage.open("example") as file:
+                    self.assertEqual(file.read(), b"example contents")
+            file_open.assert_called_once_with(str(path), "rb", buffering=64 * 1024)
+
     def test_deconstruction(self):
         path, args, kwargs = temp_storage.deconstruct()
         self.assertEqual(path, "django.core.files.storage.FileSystemStorage")

@@ -28,12 +28,15 @@ class FileSystemStorage(Storage, StorageSettingsMixin):
         file_permissions_mode=None,
         directory_permissions_mode=None,
         allow_overwrite=False,
+        *,
+        buffering=-1,
     ):
         self._location = location
         self._base_url = base_url
         self._file_permissions_mode = file_permissions_mode
         self._directory_permissions_mode = directory_permissions_mode
         self._allow_overwrite = allow_overwrite
+        self._buffering = buffering
         setting_changed.connect(self._clear_cached_properties)
 
     @cached_property
@@ -63,7 +66,7 @@ class FileSystemStorage(Storage, StorageSettingsMixin):
         )
 
     def _open(self, name, mode="rb"):
-        return File(open(self.path(name), mode))
+        return File(open(self.path(name), mode, buffering=self._buffering))
 
     def _save(self, name, content):
         full_path = self.path(name)

@@ -258,6 +258,9 @@ File Storage
 * The model and form versions of ``FilePathField`` now accept a storage backend
   for listing choices without requiring access to a local filesystem.
 
+* :class:`~django.core.files.storage.FileSystemStorage` now accepts a
+  ``buffering`` option to control how files are buffered when opened.
+
 File Uploads
 ~~~~~~~~~~~~
 
