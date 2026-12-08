@@ -174,7 +174,8 @@ Messages to this logger have the following extra context:
 
 Log messages related to the rendering of templates.
 
-* Missing context variables are logged as ``DEBUG`` messages.
+* Missing context variables are logged as ``DEBUG`` messages without a
+  traceback. The message includes the full variable name.
 
 .. _django-db-logger:
 

@@ -52,14 +52,9 @@ class VariableResolveLoggingTests(SimpleTestCase):
         log_record = cm.records[0]
         self.assertEqual(
             log_record.getMessage(),
-            "Exception while resolving variable 'author' in template 'unknown'.",
+            "Variable 'article.author' could not be resolved in template 'unknown'.",
         )
-        self.assertIsNotNone(log_record.exc_info)
-        raised_exception = log_record.exc_info[1]
-        self.assertEqual(
-            str(raised_exception),
-            "Failed lookup for key [author] in {'section': 'News'}",
-        )
+        self.assertIsNone(log_record.exc_info)
 
     def test_no_log_when_variable_exists(self):
         with self.assertNoLogs("django.template", self.loglevel):
