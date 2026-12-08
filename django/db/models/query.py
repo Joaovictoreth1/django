@@ -7,7 +7,7 @@ import operator
 import warnings
 from contextlib import aclosing, nullcontext
 from functools import cached_property, partial, reduce
-from itertools import chain, islice
+from itertools import batched, chain, islice
 from weakref import ref as weak_ref
 
 from asgiref.sync import sync_to_async
@@ -623,6 +623,11 @@ class QuerySet(AltersData):
             "DISABLE_SERVER_SIDE_CURSORS"
         )
         return self._iterator(use_chunked_fetch, chunk_size)
+
+    def batch(self, size):
+        """Iterate over the results in tuples of up to size items."""
+        size = operator.index(size)
+        return batched(self.iterator(chunk_size=size), size)
 
     async def aiterator(self, chunk_size=None):
         """

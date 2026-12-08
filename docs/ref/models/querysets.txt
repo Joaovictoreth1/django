@@ -2646,6 +2646,27 @@ If you pass ``in_bulk()`` an empty list, you'll get an empty dictionary.
     Support for chaining ``in_bulk()`` after :meth:`values` or
     :meth:`values_list` was added.
 
+``batch()``
+~~~~~~~~~~~
+
+.. method:: batch(size)
+
+    .. versionadded:: 6.2
+
+    Returns an iterator over tuples of up to ``size`` results. The size must
+    be a positive integer. The last tuple may be shorter, and an empty
+    queryset produces no tuples. For example, to process ordered primary keys
+    in groups of 100::
+
+        for ids in Entry.objects.order_by("pk").values_list("pk", flat=True).batch(100):
+            process_entries(ids)
+
+    Like :meth:`iterator`, this evaluates the queryset when iteration starts
+    and doesn't populate its result cache. The size is also passed as
+    ``chunk_size`` to :meth:`iterator`, so the same backend-specific buffering,
+    prefetching, and concurrent-write caveats apply. Grouping itself doesn't
+    issue an additional query for each tuple.
+
 ``iterator()``
 ~~~~~~~~~~~~~~
 

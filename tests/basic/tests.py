@@ -780,6 +780,7 @@ class ManagerTest(SimpleTestCase):
         "complex_filter",
         "exclude",
         "in_bulk",
+        "batch",
         "iterator",
         "earliest",
         "latest",
