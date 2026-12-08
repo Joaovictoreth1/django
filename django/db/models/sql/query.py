@@ -1664,7 +1664,10 @@ class Query(BaseExpression):
                     clause.add(lookup_class(col, False), AND)
             # If someval is a nullable column, someval IS NOT NULL is
             # added.
-            if isinstance(value, Col) and self.is_nullable(value.target):
+            if isinstance(value, Col) and (
+                self.is_nullable(value.target)
+                or getattr(self.alias_map.get(value.alias), "join_type", None) == LOUTER
+            ):
                 lookup_class = value.target.get_lookup("isnull")
                 clause.add(lookup_class(value, False), AND)
         return clause, used_joins if not require_outer else ()
