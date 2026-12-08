@@ -124,7 +124,10 @@ Minor features
 :mod:`django.contrib.admin`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* With :setting:`DEBUG` enabled, the admin logs a warning to
+  ``django.contrib.admin`` when rendering the changelist issues the same SQL
+  query for multiple rows. This can help detect queries in
+  :attr:`.ModelAdmin.list_display` callables.
 
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
