@@ -21,7 +21,8 @@ from django.db.models.deletion import (
     DatabaseOnDelete,
 )
 from django.db.models.query_utils import PathInfo
-from django.db.models.utils import make_model_tuple
+from django.db.models.utils import make_model_tuple, resolve_limit_choices_to
+from django.utils.inspect import func_supports_parameter
 from django.utils.translation import gettext_lazy as _
 
 from . import Field
@@ -477,16 +478,14 @@ class RelatedField(FieldCacheMixin, Field):
         self.set_attributes_from_rel()
         self.contribute_to_related_class(other, self.remote_field)
 
-    def get_limit_choices_to(self):
+    def get_limit_choices_to(self, *, instance=None):
         """
         Return ``limit_choices_to`` for this model field.
 
         If it is a callable, it will be invoked and the result will be
         returned.
         """
-        if callable(self.remote_field.limit_choices_to):
-            return self.remote_field.limit_choices_to()
-        return self.remote_field.limit_choices_to
+        return resolve_limit_choices_to(self.remote_field.limit_choices_to, instance)
 
     def formfield(self, **kwargs):
         """
@@ -1222,7 +1221,13 @@ class ForeignKey(ForeignObject):
         qs = self.remote_field.model._base_manager.using(using).filter(
             **{self.remote_field.field_name: value}
         )
-        qs = qs.complex_filter(self.get_limit_choices_to())
+        get_limit = self.get_limit_choices_to
+        limit = (
+            get_limit(instance=model_instance)
+            if func_supports_parameter(get_limit, "instance")
+            else get_limit()
+        )
+        qs = qs.complex_filter(limit)
         if not qs.exists():
             raise exceptions.ValidationError(
                 self.error_messages["invalid"],
