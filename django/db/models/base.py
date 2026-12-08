@@ -978,14 +978,13 @@ class Model(AltersData, metaclass=ModelBase):
         if cls._meta.proxy:
             cls = cls._meta.concrete_model
         meta = cls._meta
-        if not meta.auto_created:
-            pre_save.send(
-                sender=origin,
-                instance=self,
-                raw=raw,
-                using=using,
-                update_fields=update_fields,
-            )
+        pre_save.send(
+            sender=origin,
+            instance=self,
+            raw=raw,
+            using=using,
+            update_fields=update_fields,
+        )
         # A transaction isn't needed if one query is issued.
         if meta.parents:
             context_manager = transaction.atomic(using=using, savepoint=False)
@@ -1013,15 +1012,14 @@ class Model(AltersData, metaclass=ModelBase):
         self._state.adding = False
 
         # Signal that the save is complete
-        if not meta.auto_created:
-            post_save.send(
-                sender=origin,
-                instance=self,
-                created=(not updated),
-                update_fields=update_fields,
-                raw=raw,
-                using=using,
-            )
+        post_save.send(
+            sender=origin,
+            instance=self,
+            created=(not updated),
+            update_fields=update_fields,
+            raw=raw,
+            using=using,
+        )
 
     save_base.alters_data = True
 

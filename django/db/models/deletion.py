@@ -489,13 +489,12 @@ class Collector:
         with transaction.atomic(using=self.using, savepoint=False):
             # send pre_delete signals
             for model, obj in self.instances_with_model():
-                if not model._meta.auto_created:
-                    signals.pre_delete.send(
-                        sender=model,
-                        instance=obj,
-                        using=self.using,
-                        origin=self.origin,
-                    )
+                signals.pre_delete.send(
+                    sender=model,
+                    instance=obj,
+                    using=self.using,
+                    origin=self.origin,
+                )
 
             # fast deletes
             for qs in self.fast_deletes:
@@ -537,14 +536,13 @@ class Collector:
                 if count:
                     deleted_counter[model._meta.label] += count
 
-                if not model._meta.auto_created:
-                    for obj in instances:
-                        signals.post_delete.send(
-                            sender=model,
-                            instance=obj,
-                            using=self.using,
-                            origin=self.origin,
-                        )
+                for obj in instances:
+                    signals.post_delete.send(
+                        sender=model,
+                        instance=obj,
+                        using=self.using,
+                        origin=self.origin,
+                    )
 
         for model, instances in self.data.items():
             for instance in instances:
