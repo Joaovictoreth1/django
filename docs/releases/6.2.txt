@@ -236,7 +236,8 @@ Error Reporting
 File Storage
 ~~~~~~~~~~~~
 
-* ...
+* The :func:`django.views.static.serve` development view can now serve files
+  from a :class:`~django.core.files.storage.Storage` backend.
 
 File Uploads
 ~~~~~~~~~~~~

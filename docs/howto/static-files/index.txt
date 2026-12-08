@@ -134,6 +134,17 @@ this by adding the following snippet to your :setting:`ROOT_URLCONF`::
         # ... the rest of your URLconf goes here ...
     ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
+To serve files from a storage backend instead of a local directory, pass the
+backend as ``storage`` rather than passing ``document_root``. For example, to
+serve files from the default storage::
+
+    from django.core.files.storage import default_storage
+
+    urlpatterns += static(settings.MEDIA_URL, storage=default_storage)
+
+The storage must contain only files that are safe to serve publicly. Directory
+indexes aren't available when using a storage backend.
+
 .. note::
 
     This helper function works only in debug mode and only if
