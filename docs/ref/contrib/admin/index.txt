@@ -2480,7 +2480,8 @@ The ``InlineModelAdmin`` class adds or customizes:
                 return ("title",) if obj is not None else ()
 
     Unlike :attr:`~ModelAdmin.readonly_fields`, disabled fields are still
-    rendered using their widgets, and missing form fields are ignored.
+    rendered using their widgets. Missing form fields and the primary key field
+    used to identify inline objects are ignored.
     Disabled inputs are not submitted by browsers, and Django ignores any
     submitted value for such a field (see :attr:`django.forms.Field.disabled`).
     With :attr:`~ModelAdmin.save_as`, provide any required values for the new
