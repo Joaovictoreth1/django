@@ -359,6 +359,7 @@ class InlineAdminFormSet:
                 readonly_fields_for_editing,
                 model_admin=self.opts,
                 view_on_site_url=view_on_site_url,
+                is_initial=True,
             )
         for form in self.formset.extra_forms:
             yield InlineAdminForm(
@@ -491,10 +492,13 @@ class InlineAdminForm(AdminForm):
         readonly_fields=None,
         model_admin=None,
         view_on_site_url=None,
+        *,
+        is_initial=False,
     ):
         self.formset = formset
         self.model_admin = model_admin
         self.original = original
+        self.is_initial = is_initial
         self.show_url = original and view_on_site_url is not None
         self.absolute_url = view_on_site_url
         super().__init__(

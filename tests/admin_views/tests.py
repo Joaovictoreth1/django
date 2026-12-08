@@ -46,7 +46,7 @@ from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 
 from . import customadmin
-from .admin import CityAdmin, site, site2
+from .admin import CityAdmin, WidgetInline, site, site2
 from .models import (
     Actor,
     AdminOrderedAdminMethod,
@@ -6119,6 +6119,47 @@ class AdminInlineTests(TestCase):
         self.assertContains(response, "Select a valid choice.")
         self.assertContains(response, 'name="widget_set-0-name"')
         self.assertFalse(Widget.objects.exists())
+
+    def test_dismiss_concurrently_deleted_inline_with_new_inline(self):
+        widget = Widget.objects.create(owner=self.collector, name="Widget")
+        self.post_data.update(
+            {
+                "widget_set-INITIAL_FORMS": "1",
+                "widget_set-0-id": str(widget.pk),
+                "widget_set-0-name": "Updated widget",
+                "widget_set-1-name": "New widget",
+            }
+        )
+        url = reverse("admin:admin_views_collector_change", args=(self.collector.pk,))
+        widget.delete()
+        response = self.client.post(url, self.post_data)
+        self.assertContains(response, "Select a valid choice.")
+        self.assertContains(
+            response, '<div class="inline-related has_original" id="widget_set-0">'
+        )
+        self.assertContains(response, 'name="widget_set-0-DELETE"')
+        self.assertContains(response, '<div class="inline-related" id="widget_set-1">')
+
+        self.post_data["widget_set-0-DELETE"] = "on"
+        response = self.client.post(url, self.post_data)
+        self.assertEqual(response.status_code, 302)
+        self.assertSequenceEqual(
+            Widget.objects.values_list("name", flat=True), ["New widget"]
+        )
+
+    @mock.patch.object(WidgetInline, "template", "admin/edit_inline/tabular.html")
+    def test_concurrently_deleted_tabular_inline_can_be_dismissed(self):
+        widget = Widget.objects.create(owner=self.collector, name="Widget")
+        self.post_data["widget_set-INITIAL_FORMS"] = "1"
+        self.post_data["widget_set-0-id"] = str(widget.pk)
+        self.post_data["widget_set-0-name"] = "Updated widget"
+        widget.delete()
+        response = self.client.post(
+            reverse("admin:admin_views_collector_change", args=(self.collector.pk,)),
+            self.post_data,
+        )
+        self.assertContains(response, '<tr class="form-row has_original"')
+        self.assertContains(response, 'name="widget_set-0-DELETE"')
 
     def test_explicit_autofield_inline(self):
         """
