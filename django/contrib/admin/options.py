@@ -2756,6 +2756,10 @@ class InlineModelAdmin(BaseModelAdmin):
         """Hook for customizing the max number of extra inline forms."""
         return self.max_num
 
+    def get_disabled_fields(self, request, obj):
+        """Return fields to disable for an individual inline form."""
+        return ()
+
     def get_formset(self, request, obj=None, **kwargs):
         """Return a BaseInlineFormSet class for use in add/change views."""
         if "fields" in kwargs:
@@ -2797,6 +2801,13 @@ class InlineModelAdmin(BaseModelAdmin):
         )
 
         class DeleteProtectedModelForm(base_model_form):
+            def __init__(form, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                instance = None if form.instance._state.adding else form.instance
+                for name in self.get_disabled_fields(request, instance):
+                    if name in form.fields:
+                        form.fields[name].disabled = True
+
             def hand_clean_DELETE(self):
                 """
                 We don't validate the 'DELETE' field itself because on

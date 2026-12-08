@@ -120,6 +120,38 @@ class TestInline(TestDataMixin, TestCase):
         )
         self.assertContains(response, "<label>Inner readonly label:</label>")
 
+    def test_disable_fields_on_existing_inline_only(self):
+        class ReadOnlyExistingInline(InnerInline):
+            def get_disabled_fields(self, request, obj):
+                return ("dummy",) if obj is not None else ()
+
+        inline = ReadOnlyExistingInline(Holder, admin_site)
+        request = self.factory.get("/")
+        request.user = self.superuser
+        FormSet = inline.get_formset(request, self.holder)
+        formset = FormSet(instance=self.holder)
+        existing = formset.initial_forms[0]
+        self.assertTrue(existing.fields["dummy"].disabled)
+        self.assertIn("disabled", str(existing["dummy"]))
+        self.assertFalse(formset.extra_forms[0].fields["dummy"].disabled)
+        self.assertFalse(formset.empty_form.fields["dummy"].disabled)
+
+        formset = FormSet(
+            {
+                "inner_set-TOTAL_FORMS": "2",
+                "inner_set-INITIAL_FORMS": "1",
+                "inner_set-0-id": str(existing.instance.pk),
+                "inner_set-0-dummy": "99",
+                "inner_set-1-dummy": "7",
+            },
+            instance=self.holder,
+        )
+        self.assertTrue(formset.is_valid(), formset.errors)
+        formset.save()
+        self.assertCountEqual(
+            self.holder.inner_set.values_list("dummy", flat=True), [42, 7]
+        )
+
     def test_excluded_id_for_inlines_uses_hidden_field(self):
         parent = UUIDParent.objects.create()
         child = UUIDChild.objects.create(title="foo", parent=parent)

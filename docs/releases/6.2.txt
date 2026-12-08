@@ -135,6 +135,9 @@ Minor features
 * The admin changelist reuses equivalent unfiltered foreign key query results
   when rendering standard select widgets for :attr:`.ModelAdmin.list_editable`.
 
+* The new :meth:`.InlineModelAdmin.get_disabled_fields` hook lets inline
+   admins disable form fields based on the individual inline object.
+
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
