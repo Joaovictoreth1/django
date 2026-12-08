@@ -1,24 +1,6 @@
 import functools
 from collections import namedtuple
 
-from django.utils.inspect import signature
-
-
-def resolve_limit_choices_to(limit, instance=None):
-    if not callable(limit):
-        return limit
-    try:
-        parameter = signature(limit).parameters.get("instance")
-    except (TypeError, ValueError):
-        parameter = None
-    if (
-        parameter is not None
-        and parameter.kind == parameter.KEYWORD_ONLY
-        and parameter.default is parameter.empty
-    ):
-        return limit(instance=instance)
-    return limit()
-
 
 def make_model_tuple(model):
     """

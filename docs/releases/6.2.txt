@@ -266,9 +266,6 @@ Forms
 * The new :meth:`~django.forms.formsets.BaseFormSet.can_delete_form` hook
   allows formsets to control deletion on individual forms.
 
-* A :attr:`~django.db.models.ForeignKey.limit_choices_to` callable can now
-  accept the model instance as a required keyword-only argument.
-
 * An ``input_type`` of ``"textarea"`` was added to the
   :class:`~django.forms.Textarea` widget. Like other widgets, when set to
   ``"hidden"`` it now renders the ``hidden`` HTML attribute.

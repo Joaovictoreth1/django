@@ -12,11 +12,7 @@ from django.core.exceptions import (
     ValidationError,
 )
 from django.core.validators import ProhibitNullCharactersValidator
-from django.db.models.utils import (
-    AltersData,
-    get_blank_choice_label,
-    resolve_limit_choices_to,
-)
+from django.db.models.utils import AltersData, get_blank_choice_label
 from django.forms.fields import ChoiceField, Field
 from django.forms.forms import BaseForm, DeclarativeFieldsMetaclass
 from django.forms.formsets import BaseFormSet, formset_factory
@@ -29,7 +25,6 @@ from django.forms.widgets import (
 )
 from django.utils.choices import BaseChoiceIterator
 from django.utils.hashable import make_hashable
-from django.utils.inspect import func_supports_parameter
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
@@ -148,17 +143,12 @@ def model_to_dict(instance, fields=None, exclude=None):
     return data
 
 
-def apply_limit_choices_to_to_formfield(formfield, *, instance=None):
+def apply_limit_choices_to_to_formfield(formfield):
     """Apply limit_choices_to to the formfield's queryset if needed."""
     from django.db.models import Exists, OuterRef, Q
 
     if hasattr(formfield, "queryset") and hasattr(formfield, "get_limit_choices_to"):
-        get_limit = formfield.get_limit_choices_to
-        limit_choices_to = (
-            get_limit(instance=instance)
-            if instance is not None and func_supports_parameter(get_limit, "instance")
-            else get_limit()
-        )
+        limit_choices_to = formfield.get_limit_choices_to()
         if limit_choices_to:
             complex_filter = limit_choices_to
             if not isinstance(complex_filter, Q):
@@ -425,7 +415,7 @@ class BaseModelForm(BaseForm, AltersData):
             renderer=renderer,
         )
         for formfield in self.fields.values():
-            apply_limit_choices_to_to_formfield(formfield, instance=self.instance)
+            apply_limit_choices_to_to_formfield(formfield)
 
     def _get_validation_exclusions(self):
         """
@@ -1566,13 +1556,15 @@ class ModelChoiceField(ChoiceField):
         non_null_character_validator = ProhibitNullCharactersValidator()
         return non_null_character_validator(value)
 
-    def get_limit_choices_to(self, *, instance=None):
+    def get_limit_choices_to(self):
         """
         Return ``limit_choices_to`` for this form field.
 
         If it is a callable, invoke it and return the result.
         """
-        return resolve_limit_choices_to(self.limit_choices_to, instance)
+        if callable(self.limit_choices_to):
+            return self.limit_choices_to()
+        return self.limit_choices_to
 
     def __deepcopy__(self, memo):
         result = super(ChoiceField, self).__deepcopy__(memo)

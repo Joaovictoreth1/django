@@ -1931,17 +1931,6 @@ The possible values for :attr:`~ForeignKey.on_delete` are found in
 
         limit_choices_to = limit_pub_date_choices
 
-    .. versionchanged:: 6.2
-
-        A callable may declare a required keyword-only ``instance`` argument
-        (for example, ``def limit_choices(*, instance): ...``). Django passes
-        the instance owning the relation when creating a model form or
-        validating a foreign key on a model. In a form for a new object, this
-        is an unsaved instance and may not have a primary key or the submitted
-        values yet. In contexts without an instance, such as looking up choices
-        for the admin's autocomplete and raw ID widgets, the callable receives
-        ``None`` and must return a suitable fallback filter.
-
     If ``limit_choices_to`` is or returns a :class:`Q object
     <django.db.models.Q>`, which is useful for :ref:`complex queries
     <complex-lookups-with-q>`, then it will only have an effect on the choices
