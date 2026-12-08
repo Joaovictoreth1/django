@@ -1,5 +1,6 @@
 import datetime
 
+from django import forms
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.admin.utils import (
     display_for_field,
@@ -16,9 +17,12 @@ from django.contrib.admin.views.main import (
     PAGE_VAR,
     SEARCH_VAR,
 )
+from django.contrib.admin.widgets import RelatedFieldWidgetWrapper
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import models
 from django.db.models.constants import LOOKUP_SEP
+from django.db.models.query import ModelIterable, QuerySet
+from django.forms.models import ModelChoiceIterator
 from django.template import Library
 from django.template.loader import get_template
 from django.templatetags.static import static
@@ -202,7 +206,61 @@ def _coerce_field_name(field_name, field_index):
     return field_name
 
 
-def items_for_result(cl, result, form):
+def _editable_field_html(bound_field, choice_cache):
+    widget = bound_field.field.widget
+    select = widget.widget if type(widget) is RelatedFieldWidgetWrapper else widget
+    if (
+        type(select) is not forms.Select
+        or type(select.choices) is not ModelChoiceIterator
+    ):
+        return str(bound_field)
+    choices = select.choices
+    queryset = choices.queryset
+    if (
+        type(queryset) is not QuerySet
+        or queryset._iterable_class is not ModelIterable
+        or queryset._prefetch_related_lookups
+        or queryset._result_cache is not None
+    ):
+        return str(bound_field)
+    query = queryset.query
+    if (
+        query.where
+        or query.annotations
+        or query.extra
+        or query.combinator
+        or query.is_sliced
+        or query.select_for_update
+    ):
+        return str(bound_field)
+    ordering = query.order_by
+    if not ordering and query.default_ordering:
+        ordering = queryset.model._meta.ordering
+    fields = {field.attname for field in queryset.model._meta.concrete_fields}
+    if any(
+        not isinstance(term, str) or term.removeprefix("-") not in fields
+        for term in ordering
+    ):
+        return str(bound_field)
+
+    alias = queryset.db
+    sql, params = query.get_compiler(using=alias).as_sql()
+    if params:
+        return str(bound_field)
+    key = (alias, queryset.model, sql)
+    if key not in choice_cache:
+        choice_cache[key] = tuple(queryset.using(alias).iterator())
+    empty_label = choices.field.empty_label
+    rendered_choices = [] if empty_label is None else [("", empty_label)]
+    rendered_choices.extend(choices.choice(obj) for obj in choice_cache[key])
+    select.choices = rendered_choices
+    try:
+        return str(bound_field)
+    finally:
+        select.choices = choices
+
+
+def items_for_result(cl, result, form, choice_cache=None):
     """
     Generate the actual list of data.
     """
@@ -312,7 +370,13 @@ def items_for_result(cl, result, form):
                 )
             ):
                 bf = form[field_name]
-                result_repr = mark_safe(str(bf.errors) + str(bf))
+                errors = str(bf.errors)
+                field_html = (
+                    str(bf)
+                    if choice_cache is None
+                    else _editable_field_html(bf, choice_cache)
+                )
+                result_repr = mark_safe(errors + field_html)
             yield format_html("<td{}>{}</td>", row_class, result_repr)
     if form and not form[cl.model._meta.pk.name].is_hidden:
         yield format_html("<td>{}</td>", form[cl.model._meta.pk.name])
@@ -332,8 +396,9 @@ class ResultList(list):
 
 def results(cl):
     if cl.formset:
+        choice_cache = {}
         for res, form in zip(cl.result_list, cl.formset.forms):
-            yield ResultList(form, items_for_result(cl, res, form))
+            yield ResultList(form, items_for_result(cl, res, form, choice_cache))
     else:
         for res in cl.result_list:
             yield ResultList(None, items_for_result(cl, res, None))

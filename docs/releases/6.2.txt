@@ -124,7 +124,8 @@ Minor features
 :mod:`django.contrib.admin`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* ...
+* The admin changelist reuses equivalent unfiltered foreign key query results
+  when rendering standard select widgets for :attr:`.ModelAdmin.list_editable`.
 
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -6,7 +6,11 @@ from playwright_tests import AdminPlaywrightTestCase
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
 from django.contrib.admin.options import IncorrectLookupParameters
-from django.contrib.admin.templatetags.admin_list import pagination, result_headers
+from django.contrib.admin.templatetags.admin_list import (
+    pagination,
+    result_headers,
+    result_list,
+)
 from django.contrib.admin.views.main import (
     ALL_VAR,
     IS_FACETS_VAR,
@@ -468,6 +472,40 @@ class ChangeListTests(TestCase):
         m.list_editable = ["name"]
         with self.assertRaises(IncorrectLookupParameters):
             m.get_changelist_instance(request)
+
+    def test_list_editable_reuses_foreign_key_choices(self):
+        rock = Genre.objects.create(name="Rock")
+        jazz = Genre.objects.create(name="Jazz")
+        Musician.objects.create(name="John", genre=rock)
+        Musician.objects.create(name="Jane", genre=jazz)
+
+        class MusicianAdmin(admin.ModelAdmin):
+            list_display = ("name", "genre")
+            list_editable = ("genre",)
+
+        model_admin = MusicianAdmin(Musician, custom_site)
+        request = self._mocked_authenticated_request("/musician/", self.superuser)
+        cl = model_admin.get_changelist_instance(request)
+        cl.formset = model_admin.get_changelist_formset(request)(
+            queryset=cl.result_list
+        )
+        # Evaluate the changelist query and form construction separately.
+        cl.formset.forms
+        with self.assertNumQueries(1):
+            results = result_list(cl)["results"]
+        self.assertEqual(len(results), 2)
+        for row in results:
+            genre_pk = row.form.instance.genre_id
+            self.assertIn(f'<option value="{genre_pk}" selected>', "".join(row))
+
+        for form in cl.formset.forms:
+            form.fields["genre"].queryset = Genre.objects.filter(
+                pk=form.instance.genre_id
+            )
+        results = result_list(cl)["results"]
+        for row in results:
+            other = jazz if row.form.instance.genre_id == rock.pk else rock
+            self.assertNotIn(f'<option value="{other.pk}"', "".join(row))
 
     def test_date_hierarchy_out_of_range(self):
         """
