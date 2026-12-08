@@ -236,7 +236,8 @@ Error Reporting
 File Storage
 ~~~~~~~~~~~~
 
-* ...
+* :class:`~django.core.files.storage.FileSystemStorage` now accepts a
+  ``buffering`` option to control how files are buffered when opened.
 
 File Uploads
 ~~~~~~~~~~~~
