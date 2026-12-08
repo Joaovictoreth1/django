@@ -1,12 +1,13 @@
 from django.db import connection
 from django.db.models import CharField
 from django.db.models.functions import SHA1
-from django.test import TestCase
+from django.test import TestCase, skipUnlessDBFeature
 from django.test.utils import register_lookup
 
 from ..models import Author
 
 
+@skipUnlessDBFeature("supports_md5_and_sha1")
 class SHA1Tests(TestCase):
     @classmethod
     def setUpTestData(cls):
