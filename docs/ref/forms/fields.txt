@@ -733,6 +733,8 @@ For each field, we describe the default widget used if you don't specify
         root itself), and the field returns storage-relative names rather than
         absolute filesystem paths. Choice labels are relative to ``path``.
         Recursive listing calls ``listdir()`` once per directory visited.
+        With :class:`~django.core.files.storage.FileSystemStorage`, symbolic
+        links to directories are not traversed.
 
     ``FilePathField`` has the following method:
 

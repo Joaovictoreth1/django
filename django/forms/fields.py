@@ -16,6 +16,7 @@ from io import BytesIO
 
 from django.core import validators
 from django.core.exceptions import ValidationError
+from django.core.files.storage import FileSystemStorage
 from django.db.models.utils import get_blank_choice_label
 from django.forms.boundfield import BoundField
 from django.forms.utils import from_current_timezone, to_current_timezone
@@ -1247,6 +1248,7 @@ class FilePathField(ChoiceField):
 
     def _storage_choices(self):
         pending = [""]
+        filesystem_storage = isinstance(self.storage, FileSystemStorage)
         while pending:
             relative_path = pending.pop()
             directories, files = self.storage.listdir(
@@ -1260,10 +1262,13 @@ class FilePathField(ChoiceField):
                     label = posixpath.join(relative_path, name)
                     yield posixpath.join(self.path, label), label
             if self.recursive:
-                pending.extend(
-                    posixpath.join(relative_path, name)
-                    for name in sorted(directories, reverse=True)
-                )
+                for name in sorted(directories, reverse=True):
+                    child = posixpath.join(relative_path, name)
+                    if filesystem_storage and os.path.islink(
+                        self.storage.path(posixpath.join(self.path, child))
+                    ):
+                        continue
+                    pending.append(child)
 
 
 class SplitDateTimeField(MultiValueField):
