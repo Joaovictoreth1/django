@@ -2742,19 +2742,27 @@ class OperationTests(OperationTestBase):
         recording.objects.create(key=20)
         tag_pk = tag.objects.create(recording_id=20).pk
 
-        new_state = self.apply_operations(
-            app_label,
-            project_state,
-            [
-                migrations.RemoveField("Recording", "id"),
-                migrations.AlterField(
-                    "Recording", "key", models.PositiveIntegerField(primary_key=True)
-                ),
-            ],
-        )
+        operations = [
+            migrations.RemoveField("Recording", "id"),
+            migrations.AlterField(
+                "Recording", "key", models.PositiveIntegerField(primary_key=True)
+            ),
+        ]
+        new_state = self.apply_operations(app_label, project_state.clone(), operations)
         recording = new_state.apps.get_model(app_label, "Recording")
         tag = new_state.apps.get_model(app_label, "Tag")
         self.assertEqual(tag.objects.get(pk=tag_pk).recording.pk, 20)
+        self.assertFKExists(
+            tag._meta.db_table, ["recording_id"], (recording._meta.db_table, "key")
+        )
+        with self.assertRaises(IntegrityError), atomic():
+            tag.objects.create(recording_id=21)
+            connection.check_constraints()
+
+        self.unapply_operations(app_label, project_state, operations)
+        recording = project_state.apps.get_model(app_label, "Recording")
+        tag = project_state.apps.get_model(app_label, "Tag")
+        self.assertEqual(tag.objects.get(pk=tag_pk).recording.key, 20)
         self.assertFKExists(
             tag._meta.db_table, ["recording_id"], (recording._meta.db_table, "key")
         )
