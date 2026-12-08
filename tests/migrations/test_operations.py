@@ -2710,6 +2710,59 @@ class OperationTests(OperationTestBase):
             )
 
     @skipUnlessDBFeature("supports_foreign_keys")
+    def test_promote_referenced_unique_field_to_primary_key(self):
+        app_label = "test_natural_pk"
+        project_state = self.apply_operations(
+            app_label,
+            ProjectState(),
+            [
+                migrations.CreateModel(
+                    "Recording",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        ("key", models.PositiveIntegerField(unique=True)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    "Tag",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        (
+                            "recording",
+                            models.ForeignKey(
+                                f"{app_label}.Recording", models.CASCADE, to_field="key"
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+        recording = project_state.apps.get_model(app_label, "Recording")
+        tag = project_state.apps.get_model(app_label, "Tag")
+        recording.objects.create(key=20)
+        tag_pk = tag.objects.create(recording_id=20).pk
+
+        new_state = self.apply_operations(
+            app_label,
+            project_state,
+            [
+                migrations.RemoveField("Recording", "id"),
+                migrations.AlterField(
+                    "Recording", "key", models.PositiveIntegerField(primary_key=True)
+                ),
+            ],
+        )
+        recording = new_state.apps.get_model(app_label, "Recording")
+        tag = new_state.apps.get_model(app_label, "Tag")
+        self.assertEqual(tag.objects.get(pk=tag_pk).recording.pk, 20)
+        self.assertFKExists(
+            tag._meta.db_table, ["recording_id"], (recording._meta.db_table, "key")
+        )
+        with self.assertRaises(IntegrityError), atomic():
+            tag.objects.create(recording_id=21)
+            connection.check_constraints()
+
+    @skipUnlessDBFeature("supports_foreign_keys")
     def test_alter_field_pk_fk(self):
         """
         Tests the AlterField operation on primary keys changes any FKs pointing
