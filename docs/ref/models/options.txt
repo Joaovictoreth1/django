@@ -254,8 +254,9 @@ not be looking at your Django code. For example::
 
         If the relation has a visible
         :attr:`~django.db.models.ForeignKey.related_name`, Django also provides
-        ordering methods named after it, unless those
-        names already exist on the parent model. For example, two related
+        ordering methods named after it, unless those names already exist on
+        the parent model. A related-name accessor takes precedence over a
+        generated model-name accessor with the same name. For example, two related
         models both named ``Answer`` can define distinct related names such as
         ``public_answers`` and ``private_answers`` to get separate methods like
         ``get_public_answers_order()`` and ``get_private_answers_order()``.

@@ -1,4 +1,5 @@
 from operator import attrgetter
+from unittest.mock import patch
 
 from django.db import models
 from django.test import SimpleTestCase, TestCase
@@ -23,6 +24,49 @@ class OrderWithRespectToBaseTests(BaseOrderWithRespectToTests, TestCase):
 
 
 class OrderWithRespectToTests(SimpleTestCase):
+    def test_related_name_takes_precedence_over_conflicting_legacy_name(self):
+        for alias_first in (True, False):
+            with self.subTest(alias_first=alias_first), isolate_apps():
+
+                class Parent(models.Model):
+                    class Meta:
+                        app_label = "order_with_respect_to"
+
+                def child(name, related_name):
+                    return type(
+                        name,
+                        (models.Model,),
+                        {
+                            "__module__": __name__,
+                            "parent": models.ForeignKey(
+                                Parent, models.CASCADE, related_name=related_name
+                            ),
+                            "Meta": type(
+                                "Meta",
+                                (),
+                                {
+                                    "app_label": "order_with_respect_to",
+                                    "order_with_respect_to": "parent",
+                                },
+                            ),
+                        },
+                    )
+
+                with patch("django.db.models.base.method_set_order") as set_order:
+                    if alias_first:
+                        aliased = child("Aliased", "other")
+                        other = child("Other", "others")
+                    else:
+                        other = child("Other", "others")
+                        aliased = child("Aliased", "other")
+
+                parent = Parent(pk=1)
+                parent.set_other_order([1])
+                set_order.assert_called_once_with(parent, aliased, [1])
+                self.assertIs(parent.get_other_order().model, aliased)
+                self.assertIs(parent.get_others_order().model, other)
+                self.assertIs(parent.get_aliased_order().model, aliased)
+
     @isolate_apps()
     def test_order_accessors_for_same_named_related_models(self):
         class Parent(models.Model):
