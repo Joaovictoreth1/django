@@ -795,6 +795,27 @@ class FormsFormsetTestCase(SimpleTestCase):
             ],
         )
 
+    def test_ordered_forms_on_invalid_formset(self):
+        ChoiceFormSet = formset_factory(Choice, can_order=True, can_delete=True)
+        formset = ChoiceFormSet(
+            {
+                "form-TOTAL_FORMS": "5",
+                "form-INITIAL_FORMS": "4",
+                "form-0-choice": "Invalid order",
+                "form-0-votes": "10",
+                "form-0-ORDER": "invalid",
+                "form-1-choice": "Second",
+                "form-1-votes": "invalid",
+                "form-1-ORDER": "2",
+                "form-2-choice": "First",
+                "form-2-votes": "10",
+                "form-2-ORDER": "1",
+                "form-3-DELETE": "on",
+            }
+        )
+        self.assertEqual(formset.ordered_forms, [formset.forms[i] for i in (2, 1, 0)])
+        self.assertFalse(formset.is_valid())
+
     def test_formsets_with_ordering_custom_widget(self):
         class OrderingAttributeFormSet(BaseFormSet):
             ordering_widget = HiddenInput

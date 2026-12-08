@@ -1,4 +1,5 @@
 from datetime import date
+from unittest.mock import Mock
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
@@ -10,12 +11,55 @@ from django.contrib.auth.views import (
     PasswordResetDoneView,
     PasswordResetView,
 )
-from django.test import RequestFactory, TestCase, override_settings
+from django.template import Context, Engine, Template, TemplateSyntaxError
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils.http import urlsafe_base64_encode
 
 from .client import PasswordResetConfirmClient
 from .models import CustomUser
+
+
+class ObjectPermissionTagTests(SimpleTestCase):
+    def test_object_permission(self):
+        template = Template(
+            "{% load auth %}"
+            "{% has_object_perm user 'polls.change_vote' vote as can_change %}"
+            "{% if can_change %}allowed{% else %}denied{% endif %}"
+        )
+        vote = object()
+        for allowed in (True, False):
+            with self.subTest(allowed=allowed):
+                user = Mock()
+                user.has_perm.return_value = allowed
+                self.assertEqual(
+                    template.render(Context({"user": user, "vote": vote})),
+                    "allowed" if allowed else "denied",
+                )
+                user.has_perm.assert_called_once_with("polls.change_vote", vote)
+
+    def test_missing_user_or_object(self):
+        engine = Engine(
+            libraries={"auth": "django.contrib.auth.templatetags.auth"},
+            string_if_invalid="Invalid: %s",
+        )
+        template = engine.from_string(
+            "{% load auth %}"
+            "{% has_object_perm user 'polls.change_vote' vote as can_change %}"
+            "{% if can_change %}allowed{% else %}denied{% endif %}"
+        )
+        user = Mock()
+        for context in ({}, {"user": user}, {"user": user, "vote": None}):
+            with self.subTest(context=context):
+                self.assertEqual(template.render(Context(context)), "denied")
+        user.has_perm.assert_not_called()
+
+    def test_requires_assignment(self):
+        with self.assertRaisesMessage(
+            TemplateSyntaxError,
+            "'has_object_perm' requires 'user permission object as variable'.",
+        ):
+            Template("{% load auth %}{% has_object_perm user permission object %}")
 
 
 @override_settings(ROOT_URLCONF="auth_tests.urls")

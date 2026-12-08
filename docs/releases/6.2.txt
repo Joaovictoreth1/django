@@ -138,6 +138,9 @@ Minor features
 * The default iteration count for the PBKDF2 password hasher is increased from
   1,500,000 to 1,800,000.
 
+* The :ttag:`has_object_perm` template tag checks whether a user has a
+  permission for a specific object.
+
 :mod:`django.contrib.contenttypes`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -251,6 +254,9 @@ Forms
 * An ``input_type`` of ``"textarea"`` was added to the
   :class:`~django.forms.Textarea` widget. Like other widgets, when set to
   ``"hidden"`` it now renders the ``hidden`` HTML attribute.
+
+* The ``ordered_forms`` property is now available on bound formsets that fail
+  validation when :attr:`~django.forms.formsets.BaseFormSet.can_order` is enabled.
 
 Generic Views
 ~~~~~~~~~~~~~
@@ -457,6 +463,11 @@ backends.
 
 * The undocumented ``django.contrib.admin.tests`` module was removed.
 
+* :meth:`.ModelAdmin.get_deleted_objects` now checks delete permissions for
+  related objects that would be deleted, even if their models are not
+  registered in the admin. Staff users may need additional model delete
+  permissions to perform deletions that previously succeeded.
+
 :mod:`django.contrib.gis`
 -------------------------
 
@@ -508,6 +519,15 @@ Requests and responses
   if those nonces are unused in the response body. Previously allowed inline
   scripts or styles without a matching nonce may be blocked or trigger
   violation reports. See :ref:`csp-nonce-generation` for details.
+
+Signals
+-------
+
+* Asynchronous signal receivers are now awaited one at a time, in the order
+  they were connected, instead of being executed concurrently. Slow receivers
+  no longer overlap, and if a receiver raises an exception,
+  :meth:`.Signal.send` and :meth:`.Signal.asend` no longer call the async
+  receivers connected after it.
 
 Tests
 -----
