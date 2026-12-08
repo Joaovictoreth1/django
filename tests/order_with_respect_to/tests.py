@@ -24,6 +24,38 @@ class OrderWithRespectToBaseTests(BaseOrderWithRespectToTests, TestCase):
 
 
 class OrderWithRespectToTests(SimpleTestCase):
+    @isolate_apps()
+    def test_subclass_ordering_accessor_shadows_inherited_accessor(self):
+        class Parent(models.Model):
+            class Meta:
+                app_label = "order_with_respect_to"
+
+        class Child(Parent):
+            class Meta:
+                app_label = "order_with_respect_to"
+
+        with patch("django.db.models.base.method_set_order") as set_order:
+
+            class ParentItem(models.Model):
+                parent = models.ForeignKey(Parent, models.CASCADE, related_name="items")
+
+                class Meta:
+                    app_label = "order_with_respect_to"
+                    order_with_respect_to = "parent"
+
+            class Items(models.Model):
+                child = models.ForeignKey(Child, models.CASCADE)
+
+                class Meta:
+                    app_label = "order_with_respect_to"
+                    order_with_respect_to = "child"
+
+        child = Child(pk=1)
+        child.set_items_order([1])
+        set_order.assert_called_once_with(child, Items, [1])
+        self.assertIs(child.get_items_order().model, Items)
+        self.assertIs(Parent(pk=1).get_items_order().model, ParentItem)
+
     def test_related_name_takes_precedence_over_conflicting_legacy_name(self):
         for alias_first in (True, False):
             with self.subTest(alias_first=alias_first), isolate_apps():
