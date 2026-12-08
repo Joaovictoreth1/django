@@ -79,6 +79,7 @@ def _serve_from_storage(request, path, storage):
         validate_file_name(path, allow_relative_path=True)
         file = storage.open(path, "rb")
     except (
+        FileExistsError,
         FileNotFoundError,
         IsADirectoryError,
         NotADirectoryError,
