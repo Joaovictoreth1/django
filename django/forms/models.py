@@ -667,14 +667,19 @@ def modelform_factory(
     # Class attributes for the new form class.
     form_class_attrs = {"Meta": Meta}
 
-    if getattr(Meta, "fields", None) is None and getattr(Meta, "exclude", None) is None:
+    form_metaclass = type(form)
+    if (
+        getattr(form_metaclass, "options_class", ModelFormOptions) is ModelFormOptions
+        and getattr(Meta, "fields", None) is None
+        and getattr(Meta, "exclude", None) is None
+    ):
         raise ImproperlyConfigured(
             "Calling modelform_factory without defining 'fields' or "
             "'exclude' explicitly is prohibited."
         )
 
     # Instantiate type(form) in order to use the same metaclass as form.
-    return type(form)(class_name, (form,), form_class_attrs)
+    return form_metaclass(class_name, (form,), form_class_attrs)
 
 
 # ModelFormSets ##############################################################
