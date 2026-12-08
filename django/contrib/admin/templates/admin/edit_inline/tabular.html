@@ -33,10 +33,12 @@
 
      <tbody>
      {% for inline_admin_form in inline_admin_formset %}
-        {% if inline_admin_form.form.non_field_errors %}
-        <tr class="row-form-errors"><td colspan="{{ inline_admin_form|cell_count }}">{{ inline_admin_form.form.non_field_errors }}</td></tr>
-        {% endif %}
-        <tr class="form-row {% if inline_admin_form.original or inline_admin_form.show_url %}has_original{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} empty-form{% endif %}"
+        {% with errors=inline_admin_form.form.get_context.errors %}
+          {% if errors %}
+          <tr class="row-form-errors"><td colspan="{{ inline_admin_form|cell_count }}">{{ errors }}</td></tr>
+          {% endif %}
+        {% endwith %}
+        <tr class="form-row {% if inline_admin_form.is_initial %}has_original{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} empty-form{% endif %}"
              id="{{ inline_admin_formset.formset.prefix }}-{% if forloop.last and inline_admin_formset.has_add_permission %}empty{% else %}{{ forloop.counter0 }}{% endif %}">
         <td class="original">
           {% if inline_admin_form.original or inline_admin_form.show_url %}<p>
@@ -63,7 +65,7 @@
             {% endfor %}
           {% endfor %}
         {% endfor %}
-        <td class="delete">{% if inline_admin_formset.can_delete and inline_admin_form.original %}{{ inline_admin_form.deletion_field.field }}{% endif %}</td>
+        <td class="delete">{% if inline_admin_formset.can_delete and inline_admin_form.is_initial %}{{ inline_admin_form.deletion_field.field }}{% endif %}</td>
         </tr>
      {% endfor %}
      </tbody>

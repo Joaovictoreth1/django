@@ -250,6 +250,19 @@ not be looking at your Django code. For example::
 
         >>> question.set_answer_order([3, 1, 2])
 
+    .. versionchanged:: 6.2
+
+        If the relation has a visible
+        :attr:`~django.db.models.ForeignKey.related_name`, Django also provides
+        ordering methods named after it, unless those names already exist on
+        the parent model. A related-name accessor takes precedence over a
+        generated model-name accessor defined on the same class. A generated
+        accessor on a subclass takes precedence over an inherited generated
+        accessor. For example, two related models both named ``Answer`` can
+        define distinct related names such as
+        ``public_answers`` and ``private_answers`` to get separate methods like
+        ``get_public_answers_order()`` and ``get_private_answers_order()``.
+
     The related objects also get two methods, ``get_next_in_order()`` and
     ``get_previous_in_order()``, which can be used to access those objects in
     their proper order. Assuming the ``Answer`` objects are ordered by ``id``:

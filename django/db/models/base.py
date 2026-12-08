@@ -423,7 +423,9 @@ class ModelBase(type):
             if opts.order_with_respect_to.remote_field:
                 wrt = opts.order_with_respect_to
                 remote = wrt.remote_field.model
-                lazy_related_operation(make_foreign_order_accessors, cls, remote)
+                lazy_related_operation(
+                    make_foreign_order_accessors, cls, remote, relation=wrt.remote_field
+                )
 
         # Give the class a docstring -- its definition.
         if cls.__doc__ is None:
@@ -2567,17 +2569,36 @@ def method_get_order(self, ordered_obj):
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 
 
-def make_foreign_order_accessors(model, related_model):
-    setattr(
-        related_model,
-        "get_%s_order" % model.__name__.lower(),
-        partialmethod(method_get_order, model),
-    )
-    setattr(
-        related_model,
-        "set_%s_order" % model.__name__.lower(),
-        partialmethod(method_set_order, model),
-    )
+class _LegacyOrderAccessor(partialmethod):
+    pass
+
+
+class _RelatedOrderAccessor(partialmethod):
+    pass
+
+
+def make_foreign_order_accessors(model, related_model, *, relation=None):
+    local_accessors = vars(related_model)
+    for action, method in (("get", method_get_order), ("set", method_set_order)):
+        name = f"{action}_{model._meta.model_name}_order"
+        if not isinstance(local_accessors.get(name), _RelatedOrderAccessor):
+            setattr(related_model, name, _LegacyOrderAccessor(method, model))
+    if relation is not None and relation.related_name and not relation.hidden:
+        accessors = (
+            (f"get_{relation.related_name}_order", method_get_order),
+            (f"set_{relation.related_name}_order", method_set_order),
+        )
+        for name, method in accessors:
+            if name in local_accessors:
+                if not isinstance(local_accessors[name], _LegacyOrderAccessor):
+                    return
+            elif hasattr(related_model, name) and not isinstance(
+                inspect.getattr_static(related_model, name, None),
+                (_LegacyOrderAccessor, _RelatedOrderAccessor),
+            ):
+                return
+        for name, method in accessors:
+            setattr(related_model, name, _RelatedOrderAccessor(method, model))
 
 
 ########
