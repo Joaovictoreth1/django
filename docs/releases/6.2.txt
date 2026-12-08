@@ -284,7 +284,9 @@ Management Commands
 Migrations
 ~~~~~~~~~~
 
-* ...
+* Migrations can now serialize classes that define a
+  :ref:`deconstruct() class method <deconstructing-classes>`, such as model
+  bases created by a factory.
 
 Models
 ~~~~~~

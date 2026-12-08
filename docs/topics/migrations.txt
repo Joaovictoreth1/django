@@ -880,13 +880,15 @@ Django can serialize the following:
     explicitly supported
 
 - Unbound methods used from within the class body
-- Any class reference (must be in module's top-level scope)
+- Any class reference in a module's top-level scope, or a class with a custom
+  :ref:`deconstruct() class method <deconstructing-classes>`
 - Anything with a custom ``deconstruct()`` method
   (:ref:`see below <custom-deconstruct-method>`)
 
 Django cannot serialize:
 
-- Nested classes
+- Local classes without a custom :ref:`deconstruct() class method
+  <deconstructing-classes>`
 - Arbitrary class instances (e.g. ``MyClass(4.3, 5.7)``)
 - Lambdas
 
@@ -972,6 +974,33 @@ serializable, you can use the ``@deconstructible`` class decorator from
 The decorator adds logic to capture and preserve the arguments on their
 way into your constructor, and then returns those arguments exactly when
 deconstruct() is called.
+
+.. _deconstructing-classes:
+
+Deconstructing classes
+^^^^^^^^^^^^^^^^^^^^^^
+
+.. versionadded:: 6.2
+
+A class produced by a factory can define a ``deconstruct()`` class method so
+that migrations can serialize the class itself, for example when it is used as
+the base of a model. Return ``(path, args, kwargs)``, where ``path`` is the
+import path of the factory and the arguments recreate the class::
+
+    def model_mixin(label):
+        class LabelMixin:
+            @classmethod
+            def deconstruct(cls):
+                return "myapp.mixins.model_mixin", (label,), {}
+
+            def get_label(self):
+                return label
+
+        return LabelMixin
+
+The class method must be defined on the class being serialized. An inherited
+method may recreate the base class rather than the subclass, so Django does
+not use inherited class methods for class serialization.
 
 Supporting multiple Django versions
 ===================================
