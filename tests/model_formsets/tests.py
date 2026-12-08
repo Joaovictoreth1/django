@@ -69,6 +69,43 @@ class DeletionTests(TestCase):
         self.assertTrue(formset.is_valid())
         self.assertEqual(Poet.objects.count(), 0)
 
+    def test_can_delete_form(self):
+        class ProtectedPoetFormSet(BaseModelFormSet):
+            def can_delete_form(self, form):
+                return form.instance.name != "Protected"
+
+        PoetFormSet = modelformset_factory(
+            Poet, fields=["name"], formset=ProtectedPoetFormSet, can_delete=True
+        )
+        protected = Poet.objects.create(name="Protected")
+        deletable = Poet.objects.create(name="Deletable")
+        queryset = Poet.objects.order_by("pk")
+        formset = PoetFormSet(queryset=queryset)
+        self.assertNotIn("DELETE", formset.forms[0].fields)
+        self.assertIn("DELETE", formset.forms[1].fields)
+        self.assertIn("DELETE", formset.empty_form.fields)
+
+        data = {
+            "form-TOTAL_FORMS": "2",
+            "form-INITIAL_FORMS": "2",
+            "form-0-id": str(protected.pk),
+            "form-0-name": "",
+            "form-0-DELETE": "on",
+            "form-1-id": str(deletable.pk),
+            "form-1-name": "",
+            "form-1-DELETE": "on",
+        }
+        formset = PoetFormSet(data, queryset=queryset)
+        self.assertFalse(formset.is_valid())
+        self.assertIn("name", formset.forms[0].errors)
+
+        data["form-0-name"] = "Renamed"
+        formset = PoetFormSet(data, queryset=queryset)
+        self.assertTrue(formset.is_valid())
+        self.assertEqual(formset.deleted_forms, [formset.forms[1]])
+        formset.save()
+        self.assertQuerySetEqual(queryset.values_list("name", flat=True), ["Renamed"])
+
     def test_add_form_deletion_when_invalid(self):
         """
         Make sure that an add form that is filled out, but marked for deletion

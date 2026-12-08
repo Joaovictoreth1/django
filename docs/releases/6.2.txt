@@ -246,6 +246,9 @@ File Uploads
 Forms
 ~~~~~
 
+* The new :meth:`~django.forms.formsets.BaseFormSet.can_delete_form` hook
+  allows formsets to control deletion on individual forms.
+
 * An ``input_type`` of ``"textarea"`` was added to the
   :class:`~django.forms.Textarea` widget. Like other widgets, when set to
   ``"hidden"`` it now renders the ``hidden`` HTML attribute.

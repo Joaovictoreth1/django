@@ -346,6 +346,10 @@ class BaseFormSet(RenderableFormMixin):
     def get_deletion_widget(cls):
         return cls.deletion_widget
 
+    def can_delete_form(self, form):
+        """Return whether the form may be marked for deletion."""
+        return True
+
     @classmethod
     def get_ordering_widget(cls):
         return cls.ordering_widget
@@ -496,11 +500,14 @@ class BaseFormSet(RenderableFormMixin):
         if self.can_delete and (
             self.can_delete_extra or (index is not None and index < initial_form_count)
         ):
-            form.fields[DELETION_FIELD_NAME] = BooleanField(
-                label=_("Delete"),
-                required=False,
-                widget=self.get_deletion_widget(),
-            )
+            if self.can_delete_form(form):
+                form.fields[DELETION_FIELD_NAME] = BooleanField(
+                    label=_("Delete"),
+                    required=False,
+                    widget=self.get_deletion_widget(),
+                )
+            else:
+                form.fields.pop(DELETION_FIELD_NAME, None)
 
     def add_prefix(self, index):
         return "%s-%s" % (self.prefix, index)

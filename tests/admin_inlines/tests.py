@@ -1,4 +1,5 @@
 import re
+from unittest.mock import patch
 
 from playwright_tests import AdminPlaywrightTestCase, screenshot_cases
 
@@ -6,6 +7,7 @@ from django.contrib.admin import ModelAdmin, TabularInline
 from django.contrib.admin.helpers import InlineAdminForm
 from django.contrib.auth.models import Permission, User
 from django.contrib.contenttypes.models import ContentType
+from django.forms import BaseInlineFormSet
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import gettext
@@ -110,6 +112,27 @@ class TestInline(TestDataMixin, TestCase):
         expected = InnerInline.can_delete
         actual = inner_formset.can_delete
         self.assertEqual(expected, actual, "can_delete must be equal")
+
+    def test_can_delete_individual_inline(self):
+        class ProtectedInlineFormSet(BaseInlineFormSet):
+            def can_delete_form(self, form):
+                return form.instance.dummy != 42
+
+        Inner.objects.create(dummy=7, holder=self.holder)
+        url = reverse("admin:admin_inlines_holder_change", args=(self.holder.pk,))
+        for layout in ("stacked", "tabular"):
+            with (
+                self.subTest(layout=layout),
+                patch.multiple(
+                    InnerInline,
+                    formset=ProtectedInlineFormSet,
+                    can_delete=True,
+                    template=f"admin/edit_inline/{layout}.html",
+                ),
+            ):
+                response = self.client.get(url)
+                self.assertNotContains(response, 'name="inner_set-0-DELETE"')
+                self.assertContains(response, 'name="inner_set-1-DELETE"')
 
     def test_readonly_stacked_inline_label(self):
         """Bug #13174."""
