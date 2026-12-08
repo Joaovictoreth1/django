@@ -1692,6 +1692,9 @@ spaces.
 Accepts a single text field or expression and returns the MD5 hash of the
 string.
 
+On MySQL 9.6 and later, the database server must have the
+``classic_hashing`` component installed to use this function.
+
 It can also be registered as a transform as described in :class:`Length`.
 
 Usage example:
@@ -1833,6 +1836,9 @@ spaces.
 
 Accepts a single text field or expression and returns the particular hash of
 the string.
+
+On MySQL 9.6 and later, the database server must have the
+``classic_hashing`` component installed to use :class:`SHA1`.
 
 They can also be registered as transforms as described in :class:`Length`.
 
