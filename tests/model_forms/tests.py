@@ -5,6 +5,7 @@ from decimal import Decimal
 from unittest import mock, skipUnless
 
 from django import forms
+from django.contrib.admin import ModelAdmin
 from django.core.exceptions import (
     NON_FIELD_ERRORS,
     FieldError,
@@ -24,7 +25,7 @@ from django.forms.models import (
     modelform_factory,
 )
 from django.template import Context, Template
-from django.test import SimpleTestCase, TestCase, skipUnlessDBFeature
+from django.test import RequestFactory, SimpleTestCase, TestCase, skipUnlessDBFeature
 from django.test.utils import isolate_apps
 from django.utils.choices import BlankChoiceIterator
 from django.utils.version import PY314, PYPY
@@ -3330,6 +3331,31 @@ class ModelFormInheritanceTests(SimpleTestCase):
         self.assertEqual(list(CustomForm.base_fields), ["name"])
         self.assertEqual(list(ChildForm.base_fields), ["name", "additional"])
         self.assertIs(type(OrdinaryForm._meta), ModelFormOptions)
+
+        factory_form = modelform_factory(Writer, form=CustomForm)
+        self.assertEqual(list(factory_form.base_fields), ["name"])
+
+    def test_admin_form_with_custom_options(self):
+        class NameOptions(ModelFormOptions):
+            def __init__(self, options=None):
+                super().__init__(options)
+                if getattr(options, "include_name", False):
+                    self.fields = ("name",)
+
+        class NameMetaclass(ModelFormMetaclass):
+            options_class = NameOptions
+
+        class NameForm(forms.ModelForm, metaclass=NameMetaclass):
+            class Meta:
+                model = Writer
+                include_name = True
+
+        class WriterAdmin(ModelAdmin):
+            form = NameForm
+
+        model_admin = WriterAdmin(Writer, None)
+        form = model_admin.get_form(RequestFactory().get("/"))
+        self.assertEqual(list(form.base_fields), ["name"])
 
     def test_form_subclass_inheritance(self):
         class Form(forms.Form):
