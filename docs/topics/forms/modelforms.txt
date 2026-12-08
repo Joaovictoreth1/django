@@ -773,6 +773,18 @@ and values from an attached model instance. For example:
     >>> form["headline"].value()
     'Initial headline'
 
+Customizing model form options
+------------------------------
+
+.. versionadded:: 6.2
+
+When building a reusable form base class, you can customize how the inner
+``Meta`` class is interpreted by setting ``options_class`` on a subclass of
+``django.forms.models.ModelFormMetaclass``. Use a subclass of
+``django.forms.models.ModelFormOptions`` that accepts the inner ``Meta``
+class (or ``None`` if it is absent) and calls the base initializer. Django
+uses the resulting options to generate the form fields.
+
 .. _modelforms-factory:
 
 ModelForm factory function

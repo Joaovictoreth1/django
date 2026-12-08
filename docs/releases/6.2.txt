@@ -250,6 +250,9 @@ Forms
   :class:`~django.forms.Textarea` widget. Like other widgets, when set to
   ``"hidden"`` it now renders the ``hidden`` HTML attribute.
 
+* Subclasses of ``ModelFormMetaclass`` can now set ``options_class`` to
+  customize how model forms interpret their inner ``Meta`` class.
+
 Generic Views
 ~~~~~~~~~~~~~
 

@@ -272,13 +272,15 @@ class ModelFormOptions:
 
 
 class ModelFormMetaclass(DeclarativeFieldsMetaclass):
+    options_class = ModelFormOptions
+
     def __new__(mcs, name, bases, attrs):
         new_class = super().__new__(mcs, name, bases, attrs)
 
         if bases == (BaseModelForm,):
             return new_class
 
-        opts = new_class._meta = ModelFormOptions(getattr(new_class, "Meta", None))
+        opts = new_class._meta = mcs.options_class(getattr(new_class, "Meta", None))
 
         # We check if a string was passed to `fields` or `exclude`,
         # which is likely to be a mistake where the user typed ('foo') instead
