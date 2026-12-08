@@ -2227,6 +2227,27 @@ class FTimeDeltaTests(TestCase):
                         experiment.estimated_time / scalar,
                     )
 
+    def test_durationfield_divide_precision(self):
+        for duration, expected in (
+            (
+                datetime.timedelta(microseconds=50001),
+                datetime.timedelta(microseconds=1),
+            ),
+            (
+                datetime.timedelta(seconds=50001),
+                datetime.timedelta(microseconds=500005),
+            ),
+        ):
+            with self.subTest(duration=duration):
+                divided = ExpressionWrapper(
+                    Value(duration) / 100001,
+                    output_field=DurationField(),
+                )
+                self.assertEqual(
+                    Experiment.objects.annotate(divided=divided).first().divided,
+                    expected,
+                )
+
     def test_datetime_plus_scaled_duration(self):
         duration = ExpressionWrapper(F("estimated_time") * 2, DurationField())
         experiments = Experiment.objects.annotate(shifted=F("start") + duration)

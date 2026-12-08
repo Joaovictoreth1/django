@@ -854,6 +854,18 @@ class DurationExpression(CombinedExpression):
             )
             for side in (self.lhs, self.rhs)
         ):
+            if self.connector == self.DIV and isinstance(
+                self.lhs._output_field_or_none, fields.DurationField
+            ):
+                from django.db.models.functions import Cast
+
+                # MySQL bases division precision on the dividend's scale.
+                lhs = Cast(
+                    self.lhs, fields.DecimalField(max_digits=65, decimal_places=30)
+                )
+                return CombinedExpression(lhs, self.connector, self.rhs).as_sql(
+                    compiler, connection
+                )
             return super().as_sql(compiler, connection)
         return self.as_sql(compiler, connection)
 
