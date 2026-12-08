@@ -3,7 +3,9 @@ Classes representing uploaded files.
 """
 
 import os
+from contextlib import contextmanager
 from io import BytesIO
+from tempfile import TemporaryDirectory
 
 from django.conf import settings
 from django.core.files import temp as tempfile
@@ -48,6 +50,21 @@ class UploadedFile(File):
     def __bool__(self):
         return bool(self.name)
 
+    @contextmanager
+    def as_local_file(self):
+        """Yield a local path to this upload for use by file-based APIs."""
+        _, suffix = os.path.splitext(self.name or "")
+        with TemporaryDirectory(dir=settings.FILE_UPLOAD_TEMP_DIR) as directory:
+            path = os.path.join(directory, "upload" + suffix)
+            position = self.tell()
+            try:
+                with open(path, "wb") as destination:
+                    for chunk in self.chunks():
+                        destination.write(chunk)
+            finally:
+                self.seek(position)
+            yield path
+
     def _get_name(self):
         return self._name
 
@@ -86,6 +103,11 @@ class TemporaryUploadedFile(UploadedFile):
     def temporary_file_path(self):
         """Return the full path of this file."""
         return self.file.name
+
+    @contextmanager
+    def as_local_file(self):
+        self.flush()
+        yield self.temporary_file_path()
 
     def close(self):
         try:

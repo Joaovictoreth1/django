@@ -241,7 +241,9 @@ File Storage
 File Uploads
 ~~~~~~~~~~~~
 
-* ...
+* The new :meth:`~django.core.files.uploadedfile.UploadedFile.as_local_file`
+  context manager lets libraries that require a filesystem path read an
+  uploaded file regardless of whether it was uploaded to memory or disk.
 
 Forms
 ~~~~~

@@ -275,6 +275,19 @@ class ContentFileTestCase(unittest.TestCase):
 
 
 class InMemoryUploadedFileTests(unittest.TestCase):
+    def test_as_local_file(self):
+        with SimpleUploadedFile("sample.txt", b"uploaded content") as upload:
+            upload.seek(4)
+            with self.assertRaisesRegex(ValueError, "invalid file"):
+                with upload.as_local_file() as path:
+                    path = Path(path)
+                    self.assertEqual(path.suffix, ".txt")
+                    self.assertEqual(path.read_bytes(), b"uploaded content")
+                    self.assertEqual(upload.tell(), 4)
+                    raise ValueError("invalid file")
+            self.assertFalse(path.exists())
+            self.assertEqual(upload.read(), b"aded content")
+
     def test_open_resets_file_to_start_and_returns_context_manager(self):
         uf = InMemoryUploadedFile(StringIO("1"), "", "test", "text/plain", 1, "utf8")
         uf.read()
@@ -283,6 +296,17 @@ class InMemoryUploadedFileTests(unittest.TestCase):
 
 
 class TemporaryUploadedFileTests(unittest.TestCase):
+    def test_as_local_file(self):
+        upload = TemporaryUploadedFile("sample.txt", "text/plain", 7, "utf8")
+        self.addCleanup(upload.close)
+        upload.write(b"content")
+        with upload.as_local_file() as path:
+            self.assertEqual(path, upload.temporary_file_path())
+            self.assertEqual(Path(path).read_bytes(), b"content")
+        self.assertFalse(upload.closed)
+        self.assertTrue(Path(path).exists())
+        self.assertEqual(upload.tell(), 7)
+
     def test_extension_kept(self):
         """The temporary file name has the same suffix as the original file."""
         with TemporaryUploadedFile("test.txt", "text/plain", 1, "utf8") as temp_file:

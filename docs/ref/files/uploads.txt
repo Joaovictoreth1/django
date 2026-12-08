@@ -37,6 +37,22 @@ You'll usually use one of these methods to access the uploaded content:
     over ``chunks()`` instead of using ``read()`` ensures that large files
     don't overwhelm your system's memory.
 
+.. method:: UploadedFile.as_local_file()
+
+    .. versionadded:: 6.2
+
+    A context manager yielding a filesystem path to the uploaded content.
+    Use it when a validator or other library needs a path instead of a file
+    object::
+
+        with uploaded_file.as_local_file() as path:
+            validate_file(path)
+
+    An upload already on disk uses its existing path. Other uploads are
+    copied to a temporary directory and the copy is removed on exit, even
+    if validation raises an exception. The method preserves the position in
+    the upload. Only read from the path while the context is active.
+
 Here are some useful attributes of ``UploadedFile``:
 
 .. attribute:: UploadedFile.name
