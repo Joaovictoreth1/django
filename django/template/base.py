@@ -1156,6 +1156,13 @@ class Variable:
                                     current = context.template.engine.string_if_invalid
                                 else:
                                     raise
+        except VariableDoesNotExist:
+            logger.debug(
+                "Variable '%s' could not be resolved in template '%s'.",
+                self.var,
+                getattr(context, "template_name", None) or "unknown",
+            )
+            raise
         except Exception as e:
             template_name = getattr(context, "template_name", None) or "unknown"
             logger.debug(
