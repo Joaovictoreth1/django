@@ -20,7 +20,9 @@ from django import get_version
 from django.conf import SettingsReference, settings
 from django.core.validators import EmailValidator, RegexValidator
 from django.db import migrations, models
+from django.db.migrations.autodetector import MigrationAutodetector
 from django.db.migrations.serializer import BaseSerializer
+from django.db.migrations.state import ModelState, ProjectState
 from django.db.migrations.writer import MigrationWriter, OperationWriter
 from django.test import SimpleTestCase, override_settings
 from django.test.utils import extend_sys_path
@@ -1038,6 +1040,37 @@ class WriterTests(SimpleTestCase):
             self.serialize_round_trip(DeconstructibleInstances),
             DeconstructibleInstances,
         )
+
+    def test_detect_changes_to_factory_class_default(self):
+        default = make_model_base("value", enabled=True)
+
+        def state_for(field):
+            state = ProjectState()
+            state.add_model(
+                ModelState(
+                    "testapp",
+                    "Example",
+                    [("value", field)],
+                )
+            )
+            return state
+
+        field = models.CharField(max_length=20, default=default)
+        historical_field = self.serialize_round_trip(field)
+        self.assertIsNot(historical_field.default, default)
+        historical_state = state_for(historical_field)
+        self.assertEqual(
+            MigrationAutodetector(historical_state, state_for(field))._detect_changes(),
+            {},
+        )
+        changed_field = models.CharField(
+            max_length=20, default=make_model_base("value", enabled=False)
+        )
+        changes = MigrationAutodetector(
+            historical_state, state_for(changed_field)
+        )._detect_changes()
+        (operation,) = changes["testapp"][0].operations
+        self.assertIsInstance(operation, migrations.AlterField)
 
     def test_serialize_type_with_inherited_class_deconstruct(self):
         self.assertIs(
