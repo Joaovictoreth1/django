@@ -338,6 +338,8 @@ class TupleSerializer(BaseSequenceSerializer):
 
 class TypeSerializer(BaseSerializer):
     def serialize(self):
+        if isinstance(vars(self.value).get("deconstruct"), classmethod):
+            return DeconstructibleSerializer(self.value).serialize()
         special_cases = [
             (models.Model, "models.Model", ["from django.db import models"]),
             (types.NoneType, "types.NoneType", ["import types"]),

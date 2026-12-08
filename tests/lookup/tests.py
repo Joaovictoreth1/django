@@ -20,7 +20,7 @@ from django.db.models import (
     When,
 )
 from django.db.models.expressions import RawSQL
-from django.db.models.functions import Abs, Cast, Length, Substr
+from django.db.models.functions import Abs, Cast, Concat, Length, Substr
 from django.db.models.lookups import (
     Exact,
     GreaterThan,
@@ -1367,6 +1367,32 @@ class LookupTests(TestCase):
             self.assertSequenceEqual(
                 Author.objects.filter(article__abs=self.a1.pk), [self.au1]
             )
+
+    def test_reverse_regex(self):
+        matches = Tag.objects.create(name=r"^foo$")
+        other = Tag.objects.create(name=r"^FOO$")
+        Tag.objects.create(name=r"^bar$")
+        self.assertCountEqual(Tag.objects.filter(name__revregex="foo"), [matches])
+        self.assertCountEqual(
+            Tag.objects.filter(name__irevregex="foo"), [matches, other]
+        )
+        suffix = Tag.objects.create(name="bar$")
+        self.assertCountEqual(
+            Tag.objects.alias(pattern=Concat(Value("^"), "name")).filter(
+                name="bar$", pattern__revregex=Substr(Value("xbar"), 2)
+            ),
+            [suffix],
+        )
+
+    def test_reverse_regex_long_text_subject(self):
+        prefix = "x" * 40000
+        matches = Author.objects.create(name="Suffix$", bio=prefix + "Suffix")
+        other_case = Author.objects.create(name="Suffix$", bio=prefix + "suffix")
+        Author.objects.create(name="Suffix$", bio=prefix)
+        self.assertCountEqual(Author.objects.filter(name__revregex=F("bio")), [matches])
+        self.assertCountEqual(
+            Author.objects.filter(name__irevregex=F("bio")), [matches, other_case]
+        )
 
     def test_regex(self):
         # Create some articles with a bit more interesting headlines for

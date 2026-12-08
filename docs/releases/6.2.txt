@@ -127,6 +127,11 @@ Minor features
 * The admin's ``submit_line.html`` template now provides
   :ref:`blocks for individual controls <admin-templates-overridden-per-app-or-model>`.
 
+* With :setting:`DEBUG` enabled, the admin logs a warning to
+  ``django.contrib.admin`` when rendering the changelist issues the same SQL
+  query for multiple rows. This can help detect queries in
+  :attr:`.ModelAdmin.list_display` callables.
+
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -258,6 +263,9 @@ Forms
 * The ``ordered_forms`` property is now available on bound formsets that fail
   validation when :attr:`~django.forms.formsets.BaseFormSet.can_order` is enabled.
 
+* Subclasses of ``ModelFormMetaclass`` can now set ``options_class`` to
+  customize how model forms interpret their inner ``Meta`` class.
+
 Generic Views
 ~~~~~~~~~~~~~
 
@@ -308,6 +316,10 @@ Migrations
   different default. If an existing migration omitted ``max_length``, pin the
   historical value in that migration before changing the subclass default.
 
+* Migrations can now serialize classes that define a
+  :ref:`deconstruct() class method <deconstructing-classes>`, such as model
+  bases created by a factory.
+
 Models
 ~~~~~~
 
@@ -318,6 +330,9 @@ Models
   ordering accessors named after a relation's
   :attr:`~django.db.models.ForeignKey.related_name`, allowing related models
   with the same name to have independent accessors.
+
+* The :lookup:`revregex` and :lookup:`irevregex` lookups match a value against a
+  regular expression stored in a text field.
 
 Requests and Responses
 ~~~~~~~~~~~~~~~~~~~~~~

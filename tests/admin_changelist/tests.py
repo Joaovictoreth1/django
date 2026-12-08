@@ -6,7 +6,11 @@ from playwright_tests import AdminPlaywrightTestCase
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
 from django.contrib.admin.options import IncorrectLookupParameters
-from django.contrib.admin.templatetags.admin_list import pagination, result_headers
+from django.contrib.admin.templatetags.admin_list import (
+    pagination,
+    result_headers,
+    result_list,
+)
 from django.contrib.admin.views.main import (
     ALL_VAR,
     IS_FACETS_VAR,
@@ -209,6 +213,36 @@ class ChangeListTests(TestCase):
         request.user = self.superuser
         cl = ia.get_changelist_instance(request)
         self.assertEqual(cl.queryset.query.select_related, {"player": {}, "band": {}})
+
+    def test_repeated_queries_from_list_display_callable(self):
+        class ParentNameAdmin(admin.ModelAdmin):
+            list_display = ("name", "parent_name")
+
+            @admin.display
+            def parent_name(self, child):
+                return child.parent.name
+
+        parent = Parent.objects.create(name="Mary")
+        Child.objects.create(parent=parent, name="Danielle")
+        Child.objects.create(parent=parent, name="Daniel")
+        model_admin = ParentNameAdmin(Child, custom_site)
+        request = self._mocked_authenticated_request("/child/", self.superuser)
+        logger = "django.contrib.admin"
+
+        with self.settings(DEBUG=True):
+            with self.assertLogs(logger, "WARNING") as logs:
+                cl = model_admin.get_changelist_instance(request)
+                self.assertEqual(len(result_list(cl)["results"]), 2)
+            self.assertEqual(len(logs.records), 1)
+            self.assertIn("admin_changelist.Child", logs.records[0].getMessage())
+
+            model_admin.list_select_related = ("parent",)
+            with self.assertNoLogs(logger, "WARNING"):
+                result_list(model_admin.get_changelist_instance(request))
+
+        model_admin.list_select_related = False
+        with self.settings(DEBUG=False), self.assertNoLogs(logger, "WARNING"):
+            result_list(model_admin.get_changelist_instance(request))
 
     def test_many_search_terms(self):
         parent = Parent.objects.create(name="Mary")
