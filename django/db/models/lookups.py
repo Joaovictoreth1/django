@@ -19,6 +19,7 @@ from django.db.models.fields import (
     DateTimeField,
     Field,
     IntegerField,
+    TextField,
     UUIDField,
 )
 from django.db.models.query_utils import RegisterLookupMixin
@@ -708,6 +709,36 @@ class Regex(BuiltinLookup):
 @Field.register_lookup
 class IRegex(Regex):
     lookup_name = "iregex"
+
+
+@CharField.register_lookup
+@TextField.register_lookup
+class ReverseRegex(Lookup):
+    lookup_name = "revregex"
+    regex_lookup_name = "regex"
+    prepare_rhs = False
+
+    def as_sql(self, compiler, connection):
+        pattern, pattern_params = self.process_lhs(compiler, connection)
+        subject, subject_params = self.process_rhs(compiler, connection)
+        lookup = self.regex_lookup_name
+        pattern_type = self.lhs.output_field.get_internal_type()
+        subject_field = getattr(self.rhs, "output_field", None)
+        subject_type = subject_field.get_internal_type() if subject_field else None
+        pattern = connection.ops.lookup_cast(lookup, pattern_type) % pattern
+        subject = connection.ops.lookup_cast(lookup, subject_type) % subject
+        if lookup in connection.operators:
+            sql = "%s %s" % (subject, connection.operators[lookup] % pattern)
+        else:
+            sql = connection.ops.regex_lookup(lookup) % (subject, pattern)
+        return sql, (*subject_params, *pattern_params)
+
+
+@CharField.register_lookup
+@TextField.register_lookup
+class IReverseRegex(ReverseRegex):
+    lookup_name = "irevregex"
+    regex_lookup_name = "iregex"
 
 
 class YearLookup(Lookup):

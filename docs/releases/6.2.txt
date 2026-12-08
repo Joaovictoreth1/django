@@ -331,6 +331,9 @@ Models
   :attr:`~django.db.models.ForeignKey.related_name`, allowing related models
   with the same name to have independent accessors.
 
+* The :lookup:`revregex` and :lookup:`irevregex` lookups match a value against a
+  regular expression stored in a text field.
+
 Requests and Responses
 ~~~~~~~~~~~~~~~~~~~~~~
 
