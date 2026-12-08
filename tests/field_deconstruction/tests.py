@@ -202,6 +202,18 @@ class FieldDeconstructionTests(SimpleTestCase):
         self.assertEqual(args, [])
         self.assertEqual(kwargs, {"upload_to": "foo/bar", "max_length": 200})
 
+    def test_custom_file_field_default_max_length(self):
+        for base in (models.FileField, models.ImageField):
+            with self.subTest(base=base):
+
+                class CustomFileField(base):
+                    def __init__(self, *args, **kwargs):
+                        kwargs.setdefault("max_length", 1000)
+                        super().__init__(*args, **kwargs)
+
+                field = CustomFileField(max_length=100)
+                self.assertEqual(field.clone().max_length, 100)
+
     def test_file_path_field(self):
         field = models.FilePathField(match=r".*\.txt$")
         name, path, args, kwargs = field.deconstruct()
