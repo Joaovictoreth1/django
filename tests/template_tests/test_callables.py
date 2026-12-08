@@ -64,6 +64,29 @@ class CallableVariablesTests(TestCase):
         # template rendering.
         self.assertEqual(my_doodad.num_calls, 0)
 
+    def test_string_if_invalid_interpolates_failed_callable_lookup(self):
+        class SilentError(Exception):
+            silent_variable_failure = True
+
+        class Doodad:
+            def alters_data(self):
+                raise AssertionError("This method should not be called.")
+
+            alters_data.alters_data = True
+
+            def requires_argument(self, argument):
+                return argument
+
+            def fails_silently(self):
+                raise SilentError
+
+        engine = Engine(string_if_invalid="Missing: %s")
+        context = Context({"doodad": Doodad()})
+        for name in ("alters_data", "requires_argument", "fails_silently"):
+            with self.subTest(name=name):
+                template = engine.from_string("{{ doodad." + name + " }}")
+                self.assertEqual(template.render(context), f"Missing: doodad.{name}")
+
     def test_alters_data_propagation(self):
         class GrandParentLeft(AltersData):
             def my_method(self):

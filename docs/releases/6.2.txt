@@ -322,6 +322,10 @@ Templates
 * The :ttag:`now` template tag now supports passing a template variable as the
   format string.
 
+* The ``%s`` marker in the template engine's ``string_if_invalid`` option is now
+  replaced with the variable name when a callable cannot be called or fails
+  silently, in addition to when a variable doesn't exist.
+
 Tests
 ~~~~~
 
