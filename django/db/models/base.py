@@ -2569,21 +2569,35 @@ def method_get_order(self, ordered_obj):
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 
 
+class _LegacyOrderAccessor(partialmethod):
+    pass
+
+
+class _RelatedOrderAccessor(partialmethod):
+    pass
+
+
 def make_foreign_order_accessors(model, related_model, *, relation=None):
     for action, method in (("get", method_get_order), ("set", method_set_order)):
-        setattr(
-            related_model,
-            f"{action}_{model._meta.model_name}_order",
-            partialmethod(method, model),
-        )
-    if relation is not None and relation.related_name and not relation.hidden:
-        get_name = f"get_{relation.related_name}_order"
-        set_name = f"set_{relation.related_name}_order"
-        if not hasattr(related_model, get_name) and not hasattr(
-            related_model, set_name
+        name = f"{action}_{model._meta.model_name}_order"
+        if not isinstance(
+            inspect.getattr_static(related_model, name, None), _RelatedOrderAccessor
         ):
-            setattr(related_model, get_name, partialmethod(method_get_order, model))
-            setattr(related_model, set_name, partialmethod(method_set_order, model))
+            setattr(related_model, name, _LegacyOrderAccessor(method, model))
+    if relation is not None and relation.related_name and not relation.hidden:
+        accessors = (
+            (f"get_{relation.related_name}_order", method_get_order),
+            (f"set_{relation.related_name}_order", method_set_order),
+        )
+        if all(
+            not hasattr(related_model, name)
+            or isinstance(
+                inspect.getattr_static(related_model, name), _LegacyOrderAccessor
+            )
+            for name, method in accessors
+        ):
+            for name, method in accessors:
+                setattr(related_model, name, _RelatedOrderAccessor(method, model))
 
 
 ########
