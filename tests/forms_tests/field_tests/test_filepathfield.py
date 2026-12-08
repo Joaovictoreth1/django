@@ -1,11 +1,13 @@
 import os.path
 import tempfile
+from unittest import skipUnless
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.core.files.storage import InMemoryStorage
+from django.core.files.storage import FileSystemStorage, InMemoryStorage
 from django.forms import FilePathField
 from django.test import SimpleTestCase
+from django.utils._os import symlinks_supported
 
 PATH = os.path.dirname(os.path.abspath(__file__))
 
@@ -74,6 +76,31 @@ class FilePathFieldTest(SimpleTestCase):
             "docs", storage=storage, allow_files=False, allow_folders=True
         )
         self.assertEqual(field.choices, [("docs/sub", "sub")])
+
+    @skipUnless(symlinks_supported(), "Symlinks are required for this test.")
+    def test_storage_recursive_directory_symlink(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            storage = FileSystemStorage(location=temp_dir)
+            storage.save("docs/sub/guide.txt", ContentFile("guide"))
+            os.symlink(
+                storage.path("docs"),
+                storage.path("docs/sub/ancestor"),
+                target_is_directory=True,
+            )
+            local_field = FilePathField(
+                storage.path("docs"), recursive=True, allow_folders=True
+            )
+            expected = {
+                os.path.relpath(value, temp_dir).replace(os.sep, "/")
+                for value, _ in local_field.choices
+            }
+            self.assertEqual(
+                expected, {"docs/sub", "docs/sub/ancestor", "docs/sub/guide.txt"}
+            )
+            field = FilePathField(
+                "docs", storage=storage, recursive=True, allow_folders=True
+            )
+            self.assertEqual({value for value, _ in field.choices}, expected)
 
     def test_no_options(self):
         f = FilePathField(path=self.path)
