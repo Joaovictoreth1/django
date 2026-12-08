@@ -301,13 +301,14 @@ class BaseFormSet(RenderableFormMixin):
     @property
     def ordered_forms(self):
         """
-        Return a list of form in the order specified by the incoming data.
-        Raise an AttributeError if ordering is not allowed.
+        Return the forms in the order specified by the incoming data.
+        Raise an AttributeError if the formset is unbound or ordering is off.
         """
-        if not self.is_valid() or not self.can_order:
+        if not self.is_bound or not self.can_order:
             raise AttributeError(
                 "'%s' object has no attribute 'ordered_forms'" % self.__class__.__name__
             )
+        self.errors
         # Construct _ordering, which is a list of (form_index,
         # order_field_value) tuples. After constructing this list, we'll sort
         # it by order_field_value so we have a way to get to the form indexes
@@ -321,7 +322,7 @@ class BaseFormSet(RenderableFormMixin):
                 # don't add data marked for deletion to self.ordered_data
                 if self.can_delete and self._should_delete_form(form):
                     continue
-                self._ordering.append((i, form.cleaned_data[ORDERING_FIELD_NAME]))
+                self._ordering.append((i, form.cleaned_data.get(ORDERING_FIELD_NAME)))
             # After we're done populating self._ordering, sort it.
             # A sort function to order things numerically ascending, but
             # None should be sorted below anything else. Allowing None as
