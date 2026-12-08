@@ -3973,6 +3973,32 @@ SQL equivalents:
 
     SELECT ... WHERE title REGEXP '(?i)^(an?|the) +'; -- SQLite
 
+.. fieldlookup:: revregex
+
+``revregex``
+~~~~~~~~~~~~
+
+.. versionadded:: 6.2
+
+Case-sensitive regular expression match with the pattern stored in a
+:class:`~django.db.models.CharField` or :class:`~django.db.models.TextField`.
+For example, this returns the rules whose stored pattern matches the string
+``"example"``::
+
+    Rule.objects.filter(pattern__revregex="example")
+
+Regular expression syntax depends on the database backend, as with
+:lookup:`regex`.
+
+.. fieldlookup:: irevregex
+
+``irevregex``
+~~~~~~~~~~~~~
+
+.. versionadded:: 6.2
+
+Case-insensitive version of :lookup:`revregex`.
+
 .. _aggregation-functions:
 
 Aggregation functions
