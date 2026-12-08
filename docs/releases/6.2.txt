@@ -263,6 +263,9 @@ Forms
 * The ``ordered_forms`` property is now available on bound formsets that fail
   validation when :attr:`~django.forms.formsets.BaseFormSet.can_order` is enabled.
 
+* Subclasses of ``ModelFormMetaclass`` can now set ``options_class`` to
+  customize how model forms interpret their inner ``Meta`` class.
+
 Generic Views
 ~~~~~~~~~~~~~
 
