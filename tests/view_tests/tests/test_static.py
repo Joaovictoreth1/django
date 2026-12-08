@@ -55,7 +55,7 @@ class StorageStaticTests(SimpleTestCase):
         self.assertEqual(b"".join(response), b"image data")
 
     def test_storage_missing_file_or_directory(self):
-        for name in ("absent.txt", "uploads", ""):
+        for name in ("absent.txt", "uploads", "", f"{self.name}/nested.txt"):
             with self.subTest(name=name), self.assertRaises(Http404):
                 serve(
                     self.request_factory.get(f"/media/{name}"),
