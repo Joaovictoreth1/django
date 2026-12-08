@@ -341,6 +341,9 @@ Migrations
   :ref:`deconstruct() class method <deconstructing-classes>`, such as model
   bases created by a factory.
 
+* Migrations can now promote a unique field referenced by a foreign key to a
+  primary key without dropping the foreign key from the model.
+
 Models
 ~~~~~~
 

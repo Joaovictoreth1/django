@@ -1022,10 +1022,33 @@ class BaseDatabaseSchemaEditor:
             for fk_name in fk_names:
                 fks_dropped.add((old_field.column,))
                 self.execute(self._delete_fk_sql(model, fk_name))
+        became_primary_key = self._field_became_primary_key(old_field, new_field)
+        old_collation = old_db_params.get("collation")
+        new_collation = new_db_params.get("collation")
+        drop_foreign_keys = (
+            self.connection.features.supports_foreign_keys
+            and old_field.unique
+            and new_field.unique
+            and (
+                became_primary_key
+                or old_type != new_type
+                or old_collation != new_collation
+            )
+        )
+        related_objects = (
+            list(_related_non_m2m_objects(old_field, new_field))
+            if drop_foreign_keys or became_primary_key
+            else []
+        )
+        if drop_foreign_keys:
+            for _old_rel, new_rel in related_objects:
+                rel_fk_names = self._constraint_names(
+                    new_rel.related_model, [new_rel.field.column], foreign_key=True
+                )
+                for fk_name in rel_fk_names:
+                    self.execute(self._delete_fk_sql(new_rel.related_model, fk_name))
         # Has unique been removed?
-        if old_field.unique and (
-            not new_field.unique or self._field_became_primary_key(old_field, new_field)
-        ):
+        if old_field.unique and (not new_field.unique or became_primary_key):
             # Find the unique constraint for this field
             meta_constraint_names = {
                 constraint.name for constraint in model._meta.constraints
@@ -1048,27 +1071,6 @@ class BaseDatabaseSchemaEditor:
                 )
             for constraint_name in constraint_names:
                 self.execute(self._delete_unique_sql(model, constraint_name))
-        # Drop incoming FK constraints if the field is a primary key or unique,
-        # which might be a to_field target, and things are going to change.
-        old_collation = old_db_params.get("collation")
-        new_collation = new_db_params.get("collation")
-        drop_foreign_keys = (
-            self.connection.features.supports_foreign_keys
-            and (
-                (old_field.primary_key and new_field.primary_key)
-                or (old_field.unique and new_field.unique)
-            )
-            and ((old_type != new_type) or (old_collation != new_collation))
-        )
-        if drop_foreign_keys:
-            # '_meta.related_field' also contains M2M reverse fields, these
-            # will be filtered out
-            for _old_rel, new_rel in _related_non_m2m_objects(old_field, new_field):
-                rel_fk_names = self._constraint_names(
-                    new_rel.related_model, [new_rel.field.column], foreign_key=True
-                )
-                for fk_name in rel_fk_names:
-                    self.execute(self._delete_fk_sql(new_rel.related_model, fk_name))
         # Removed an index? (no strict check, as multiple indexes are possible)
         # Remove indexes if db_index switched to False or a unique constraint
         # will now be used in lieu of an index. The following lines from the
@@ -1288,25 +1290,23 @@ class BaseDatabaseSchemaEditor:
             and not new_field.unique
         ):
             self.execute(self._create_index_sql(model, fields=[new_field]))
-        # Type alteration on primary key? Then we need to alter the column
-        # referring to us.
-        rels_to_update = []
-        if drop_foreign_keys:
-            rels_to_update.extend(_related_non_m2m_objects(old_field, new_field))
         # Changed to become primary key?
-        if self._field_became_primary_key(old_field, new_field):
-            # Make the new one
+        if became_primary_key:
             self.execute(self._create_primary_key_sql(model, new_field))
-            # Update all referencing columns
-            rels_to_update.extend(_related_non_m2m_objects(old_field, new_field))
-        # Handle our type alters on the other end of rels from the PK stuff
-        # above
-        for old_rel, new_rel in rels_to_update:
+        # Update columns referring to the altered field.
+        for old_rel, new_rel in related_objects:
             rel_db_params = new_rel.field.db_parameters(connection=self.connection)
             rel_type = rel_db_params["type"]
             rel_collation = rel_db_params.get("collation")
             old_rel_db_params = old_rel.field.db_parameters(connection=self.connection)
             old_rel_collation = old_rel_db_params.get("collation")
+            if (
+                became_primary_key
+                and old_field.unique
+                and old_rel_db_params["type"] == rel_type
+                and old_rel_collation == rel_collation
+            ):
+                continue
             fragment, other_actions = self._alter_column_type_sql(
                 new_rel.related_model,
                 old_rel.field,
@@ -1339,7 +1339,7 @@ class BaseDatabaseSchemaEditor:
             )
         # Rebuild FKs that pointed to us if we previously had to drop them
         if drop_foreign_keys:
-            for _, rel in rels_to_update:
+            for _, rel in related_objects:
                 if rel.field.db_constraint:
                     self.execute(
                         self._create_fk_sql(rel.related_model, rel.field, "_fk")
