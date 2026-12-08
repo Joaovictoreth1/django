@@ -1,5 +1,6 @@
 import math
 from decimal import Decimal
+from unittest import mock
 
 from django.core.exceptions import FieldDoesNotExist
 from django.db import IntegrityError, connection, migrations, models, transaction
@@ -2769,6 +2770,72 @@ class OperationTests(OperationTestBase):
         with self.assertRaises(IntegrityError), atomic():
             tag.objects.create(recording_id=21)
             connection.check_constraints()
+
+    @skipUnlessDBFeature("supports_foreign_keys")
+    def test_swap_primary_key_referenced_by_foreign_object(self):
+        app_label = "test_natural_pk_virtual"
+        project_state = self.set_up_primary_key_reference(
+            app_label,
+            models.ForeignObject(
+                "Recording",
+                models.CASCADE,
+                from_fields=["id"],
+                to_fields=["key"],
+            ),
+        )
+        with mock.patch.object(connection.features, "truncates_names", True):
+            self.swap_primary_key(app_label, project_state)
+
+    @skipUnlessDBFeature("supports_foreign_keys")
+    def test_swap_primary_key_referenced_by_routed_model(self):
+        app_label = "test_natural_pk_routed"
+
+        class Router:
+            def allow_migrate(self, db, app_label_, model_name=None, **hints):
+                if app_label_ == app_label and model_name == "tag":
+                    return False
+
+        with self.settings(DATABASE_ROUTERS=[Router()]):
+            project_state = self.set_up_primary_key_reference(
+                app_label,
+                models.ForeignKey("Recording", models.CASCADE, to_field="key"),
+            )
+            tag_table = project_state.apps.get_model(app_label, "Tag")._meta.db_table
+            self.assertTableNotExists(tag_table)
+            self.swap_primary_key(app_label, project_state)
+            self.assertTableNotExists(tag_table)
+
+    def set_up_primary_key_reference(self, app_label, field):
+        return self.apply_operations(
+            app_label,
+            ProjectState(),
+            [
+                migrations.CreateModel(
+                    "Recording",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        ("key", models.PositiveIntegerField(unique=True)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    "Tag",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        ("recording", field),
+                    ],
+                ),
+            ],
+        )
+
+    def swap_primary_key(self, app_label, project_state):
+        operations = [
+            migrations.RemoveField("Recording", "id"),
+            migrations.AlterField(
+                "Recording", "key", models.PositiveIntegerField(primary_key=True)
+            ),
+        ]
+        self.apply_operations(app_label, project_state.clone(), operations)
+        self.unapply_operations(app_label, project_state, operations)
 
     @skipUnlessDBFeature("supports_foreign_keys")
     def test_alter_field_pk_fk(self):
