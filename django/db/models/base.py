@@ -1801,6 +1801,7 @@ class Model(AltersData, metaclass=ModelBase):
                 *cls._check_m2m_through_same_relationship(),
                 *cls._check_long_column_names(databases),
                 *cls._check_related_fields(),
+                *cls._check_backend_specific_checks(databases),
             ]
             clash_errors = (
                 *cls._check_id_field(),
@@ -1882,6 +1883,17 @@ class Model(AltersData, metaclass=ModelBase):
                     )
                 )
 
+        return errors
+
+    @classmethod
+    def _check_backend_specific_checks(cls, databases):
+        errors = []
+        for alias in databases:
+            connection = connections[alias]
+            if cls._meta.can_migrate(connection) and router.allow_migrate_model(
+                alias, cls
+            ):
+                errors.extend(connection.validation.check_model(cls))
         return errors
 
     @classmethod
