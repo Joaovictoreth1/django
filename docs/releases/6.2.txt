@@ -525,6 +525,9 @@ Models
 * Fixed :meth:`.QuerySet.exclude` dropping rows when an :class:`.F`
   expression refers to a non-nullable field through a missing related object.
 
+* Fixed case-insensitive text lookups on
+  :class:`~django.db.models.UUIDField` on MariaDB 11.4 and later.
+
 * Unsaved instances with a composite primary key or a ``db_default`` primary
   key no longer compare equal to other instances.
 
