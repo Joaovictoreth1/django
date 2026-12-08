@@ -778,6 +778,27 @@ Default: ``True``
 While setting ``can_delete=True``, specifying ``can_delete_extra=False`` will
 remove the option to delete extra forms.
 
+``can_delete_form()``
+---------------------
+
+.. method:: BaseFormSet.can_delete_form(form)
+
+    .. versionadded:: 6.2
+
+    Override this method to control whether a particular form may be deleted.
+    By default, it returns ``True``. It is called when a form is constructed,
+    before validation, only if ``can_delete`` and ``can_delete_extra`` would
+    otherwise allow a deletion field on that form. That includes the empty
+    form when deletion is allowed on extra forms.
+
+    Returning ``False`` removes the deletion field, so a submitted deletion
+    value is ignored and the form must still pass validation. For example, a
+    model formset can use a property of the saved object to make this decision::
+
+        class BaseArticleFormSet(BaseModelFormSet):
+            def can_delete_form(self, form):
+                return not form.instance.is_published
+
 Adding additional fields to a formset
 =====================================
 
