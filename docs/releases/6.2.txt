@@ -398,6 +398,9 @@ URLs
 Utilities
 ~~~~~~~~~
 
+* :meth:`django.utils.feedgenerator.Atom1Feed.add_item` now accepts entry
+  content as plain text or HTML, separately from the summary.
+
 * :func:`.utils.module_loading.import_string` now supports modules. Previously,
   top-level modules did not work, and submodules only worked if already
   imported.
