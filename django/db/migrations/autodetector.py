@@ -89,10 +89,11 @@ class MigrationAutodetector:
             )
         elif isinstance(obj, COMPILED_REGEX_TYPE):
             return RegexObject(obj)
-        elif isinstance(obj, type):
-            # If this is a type that implements 'deconstruct' as an instance
-            # method, avoid treating this as being deconstructible itself - see
-            # #22951
+        elif isinstance(obj, type) and not isinstance(
+            vars(obj).get("deconstruct"), classmethod
+        ):
+            # Match TypeSerializer: only a classmethod defined on the class
+            # can deconstruct the class itself.
             return obj
         elif hasattr(obj, "deconstruct"):
             deconstructed = obj.deconstruct()
