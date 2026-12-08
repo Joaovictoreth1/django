@@ -2227,6 +2227,15 @@ class FTimeDeltaTests(TestCase):
                         experiment.estimated_time / scalar,
                     )
 
+    def test_datetime_plus_scaled_duration(self):
+        duration = ExpressionWrapper(F("estimated_time") * 2, DurationField())
+        experiments = Experiment.objects.annotate(shifted=F("start") + duration)
+        for experiment in experiments:
+            self.assertEqual(
+                experiment.shifted,
+                experiment.start + experiment.estimated_time * 2,
+            )
+
     def test_duration_expressions(self):
         for delta in self.deltas:
             qs = Experiment.objects.annotate(duration=F("estimated_time") + delta)

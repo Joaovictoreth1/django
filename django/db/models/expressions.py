@@ -841,6 +841,22 @@ class DurationExpression(CombinedExpression):
         sql = connection.ops.combine_duration_expression(self.connector, expressions)
         return expression_wrapper % sql, tuple(expression_params)
 
+    def as_mysql(self, compiler, connection):
+        if self.connector in {self.MUL, self.DIV} and all(
+            isinstance(
+                side._output_field_or_none,
+                (
+                    fields.DecimalField,
+                    fields.DurationField,
+                    fields.FloatField,
+                    fields.IntegerField,
+                ),
+            )
+            for side in (self.lhs, self.rhs)
+        ):
+            return super().as_sql(compiler, connection)
+        return self.as_sql(compiler, connection)
+
     def as_sqlite(self, compiler, connection, **extra_context):
         sql, params = self.as_sql(compiler, connection, **extra_context)
         if self.connector in {Combinable.MUL, Combinable.DIV}:
