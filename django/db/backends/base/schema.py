@@ -1021,6 +1021,7 @@ class BaseDatabaseSchemaEditor:
                 fks_dropped.add((old_field.column,))
                 self.execute(self._delete_fk_sql(model, fk_name))
         became_primary_key = self._field_became_primary_key(old_field, new_field)
+        primary_key_changed = old_field.primary_key != new_field.primary_key
         old_collation = old_db_params.get("collation")
         new_collation = new_db_params.get("collation")
         drop_foreign_keys = (
@@ -1028,7 +1029,7 @@ class BaseDatabaseSchemaEditor:
             and old_field.unique
             and new_field.unique
             and (
-                became_primary_key
+                primary_key_changed
                 or old_type != new_type
                 or old_collation != new_collation
             )
@@ -1299,8 +1300,9 @@ class BaseDatabaseSchemaEditor:
             old_rel_db_params = old_rel.field.db_parameters(connection=self.connection)
             old_rel_collation = old_rel_db_params.get("collation")
             if (
-                became_primary_key
+                primary_key_changed
                 and old_field.unique
+                and new_field.unique
                 and old_rel_db_params["type"] == rel_type
                 and old_rel_collation == rel_collation
             ):
