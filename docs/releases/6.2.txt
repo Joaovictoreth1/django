@@ -163,6 +163,9 @@ Minor features
 * :class:`~django.contrib.gis.gdal.DataSource` now preserves millisecond
   precision when reading time and datetime fields.
 
+* GEOS readers and writers now reuse their original GEOS context during
+  cleanup, avoiding an extra context allocation when a worker thread exits.
+
 :mod:`django.contrib.messages`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
