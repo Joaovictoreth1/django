@@ -3370,6 +3370,24 @@ class ExcludeTests(TestCase):
             [number],
         )
 
+    def test_exclude_nullable_field_reference_join(self):
+        parent = Tag.objects.create(name="same")
+        same = Tag.objects.create(name="same", parent=parent)
+        different = Tag.objects.create(name="different", parent=parent)
+
+        self.assertCountEqual(
+            Tag.objects.exclude(name=F("parent__name")), [parent, different]
+        )
+        self.assertSequenceEqual(Tag.objects.filter(name=F("parent__name")), [same])
+
+        without_contact = Annotation.objects.create(name="missing", tag=parent)
+        mismatch = Annotation.objects.create(name="different", tag=different)
+        Annotation.objects.create(name="same", tag=same)
+        self.assertCountEqual(
+            Annotation.objects.exclude(tag__name=F("tag__parent__name")),
+            [without_contact, mismatch],
+        )
+
     def test_exclude_multivalued_exists(self):
         with CaptureQueriesContext(connection) as captured_queries:
             self.assertSequenceEqual(
