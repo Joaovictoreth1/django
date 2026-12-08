@@ -1864,6 +1864,26 @@ For example:
         {% endif %}
     {% endif %}
 
+.. templatetag:: has_object_perm
+
+.. versionadded:: 6.2
+
+To check an object-level permission, load the ``auth`` template tag library and
+assign the result of ``has_object_perm`` to a template variable:
+
+.. code-block:: html+django
+
+    {% load auth %}
+    {% has_object_perm user "polls.change_vote" vote as can_change_vote %}
+    {% if can_change_vote %}
+        <p>You can change this vote.</p>
+    {% endif %}
+
+The tag calls ``user.has_perm(perm, obj)``, so object-level permission support
+depends on the authentication backends. If the user or object is missing, the
+tag returns ``False``. Enforce permissions in the view as well; hiding a control
+in a template does not restrict access to the underlying action.
+
 .. _auth-admin:
 
 Managing users in the admin
