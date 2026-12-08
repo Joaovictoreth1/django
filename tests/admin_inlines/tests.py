@@ -1,4 +1,5 @@
 import re
+from unittest.mock import patch
 
 from playwright_tests import AdminPlaywrightTestCase, screenshot_cases
 
@@ -6,6 +7,7 @@ from django.contrib.admin import ModelAdmin, TabularInline
 from django.contrib.admin.helpers import InlineAdminForm
 from django.contrib.auth.models import Permission, User
 from django.contrib.contenttypes.models import ContentType
+from django.forms import BaseInlineFormSet
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import gettext
@@ -21,6 +23,7 @@ from .models import (
     Child,
     ChildModel1,
     ChildModel2,
+    EditablePKBook,
     ExtraTerrestrial,
     Fashionista,
     FootNote,
@@ -111,6 +114,27 @@ class TestInline(TestDataMixin, TestCase):
         actual = inner_formset.can_delete
         self.assertEqual(expected, actual, "can_delete must be equal")
 
+    def test_can_delete_individual_inline(self):
+        class ProtectedInlineFormSet(BaseInlineFormSet):
+            def can_delete_form(self, form):
+                return form.instance.dummy != 42
+
+        Inner.objects.create(dummy=7, holder=self.holder)
+        url = reverse("admin:admin_inlines_holder_change", args=(self.holder.pk,))
+        for layout in ("stacked", "tabular"):
+            with (
+                self.subTest(layout=layout),
+                patch.multiple(
+                    InnerInline,
+                    formset=ProtectedInlineFormSet,
+                    can_delete=True,
+                    template=f"admin/edit_inline/{layout}.html",
+                ),
+            ):
+                response = self.client.get(url)
+                self.assertNotContains(response, 'name="inner_set-0-DELETE"')
+                self.assertContains(response, 'name="inner_set-1-DELETE"')
+
     def test_readonly_stacked_inline_label(self):
         """Bug #13174."""
         holder = Holder.objects.create(dummy=42)
@@ -119,6 +143,38 @@ class TestInline(TestDataMixin, TestCase):
             reverse("admin:admin_inlines_holder_change", args=(holder.id,))
         )
         self.assertContains(response, "<label>Inner readonly label:</label>")
+
+    def test_disable_fields_on_existing_inline_only(self):
+        class ReadOnlyExistingInline(InnerInline):
+            def get_disabled_fields(self, request, obj):
+                return ("dummy",) if obj is not None else ()
+
+        inline = ReadOnlyExistingInline(Holder, admin_site)
+        request = self.factory.get("/")
+        request.user = self.superuser
+        FormSet = inline.get_formset(request, self.holder)
+        formset = FormSet(instance=self.holder)
+        existing = formset.initial_forms[0]
+        self.assertTrue(existing.fields["dummy"].disabled)
+        self.assertIn("disabled", str(existing["dummy"]))
+        self.assertFalse(formset.extra_forms[0].fields["dummy"].disabled)
+        self.assertFalse(formset.empty_form.fields["dummy"].disabled)
+
+        formset = FormSet(
+            {
+                "inner_set-TOTAL_FORMS": "2",
+                "inner_set-INITIAL_FORMS": "1",
+                "inner_set-0-id": str(existing.instance.pk),
+                "inner_set-0-dummy": "99",
+                "inner_set-1-dummy": "7",
+            },
+            instance=self.holder,
+        )
+        self.assertTrue(formset.is_valid(), formset.errors)
+        formset.save()
+        self.assertCountEqual(
+            self.holder.inner_set.values_list("dummy", flat=True), [42, 7]
+        )
 
     def test_excluded_id_for_inlines_uses_hidden_field(self):
         parent = UUIDParent.objects.create()
@@ -132,6 +188,32 @@ class TestInline(TestDataMixin, TestCase):
             'id="id_uuidchild_set-0-id">',
             html=True,
         )
+
+    def test_disabled_fields_keeps_editable_primary_key_submittable(self):
+        class BookInline(TabularInline):
+            model = EditablePKBook
+
+            def get_disabled_fields(self, request, obj):
+                return ("manual_pk",)
+
+        author = Author.objects.create(name="Author")
+        book = EditablePKBook.objects.create(author=author, pk=123, title="Original")
+        request = self.factory.get("/")
+        request.user = self.superuser
+        FormSet = BookInline(Author, admin_site).get_formset(request, author)
+        form = FormSet(instance=author).initial_forms[0]
+        data = {
+            "editablepkbook_set-TOTAL_FORMS": "1",
+            "editablepkbook_set-INITIAL_FORMS": "1",
+            "editablepkbook_set-0-title": "Updated",
+        }
+        if not form.fields["manual_pk"].disabled:
+            data[form["manual_pk"].html_name] = str(book.pk)
+        formset = FormSet(data, instance=author)
+        self.assertTrue(formset.is_valid(), formset.errors)
+        formset.save()
+        book.refresh_from_db()
+        self.assertEqual(book.title, "Updated")
 
     def test_many_to_many_inlines(self):
         "Autogenerated many-to-many inlines are displayed correctly (#13407)"

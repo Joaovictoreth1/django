@@ -560,7 +560,8 @@ class InlineAdminForm(AdminForm):
     def deletion_field(self):
         from django.forms.formsets import DELETION_FIELD_NAME
 
-        return AdminField(self.form, DELETION_FIELD_NAME, False)
+        if DELETION_FIELD_NAME in self.form.fields:
+            return AdminField(self.form, DELETION_FIELD_NAME, False)
 
 
 class InlineFieldset(Fieldset):

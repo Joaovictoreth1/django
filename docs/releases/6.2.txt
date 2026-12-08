@@ -132,6 +132,12 @@ Minor features
   query for multiple rows. This can help detect queries in
   :attr:`.ModelAdmin.list_display` callables.
 
+* The admin changelist reuses equivalent unfiltered foreign key query results
+  when rendering standard select widgets for :attr:`.ModelAdmin.list_editable`.
+
+* The new :meth:`.InlineModelAdmin.get_disabled_fields` hook lets inline
+  admins disable form fields based on the individual inline object.
+
 :mod:`django.contrib.admindocs`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -256,6 +262,9 @@ File Uploads
 Forms
 ~~~~~
 
+* The new :meth:`~django.forms.formsets.BaseFormSet.can_delete_form` hook
+  allows formsets to control deletion on individual forms.
+
 * An ``input_type`` of ``"textarea"`` was added to the
   :class:`~django.forms.Textarea` widget. Like other widgets, when set to
   ``"hidden"`` it now renders the ``hidden`` HTML attribute.
@@ -334,6 +343,9 @@ Models
 * The :lookup:`revregex` and :lookup:`irevregex` lookups match a value against a
   regular expression stored in a text field.
 
+* The new :meth:`.QuerySet.batch` method iterates over queryset results in
+  fixed-size groups without populating the queryset's result cache.
+
 Requests and Responses
 ~~~~~~~~~~~~~~~~~~~~~~
 
@@ -353,7 +365,8 @@ Serialization
 Signals
 ~~~~~~~
 
-* ...
+* Automatically created many-to-many intermediary models now send the same
+  save and delete signals as explicitly declared intermediary models.
 
 Tasks
 ~~~~~
@@ -384,6 +397,9 @@ URLs
 
 Utilities
 ~~~~~~~~~
+
+* :meth:`django.utils.feedgenerator.Atom1Feed.add_item` now accepts entry
+  content as plain text or HTML, separately from the summary.
 
 * :func:`.utils.module_loading.import_string` now supports modules. Previously,
   top-level modules did not work, and submodules only worked if already

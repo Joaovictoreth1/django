@@ -353,12 +353,20 @@ class SignalTests(BaseSignalSetup, TestCase):
             )
             data[:] = []
 
-            # Assigning and removing to/from m2m shouldn't generate an m2m
-            # signal.
+            # Adding through the related manager uses bulk_create().
             b1.authors.set([a1])
             self.assertEqual(data, [])
+            link = Book.authors.through.objects.get(book=b1, author=a1)
             b1.authors.set([])
-            self.assertEqual(data, [])
+            self.assertEqual(
+                data,
+                [
+                    f"pre_delete signal, {link}",
+                    "instance.id is not None: True",
+                    f"post_delete signal, {link}",
+                    "instance.id is not None: True",
+                ],
+            )
         finally:
             signals.pre_save.disconnect(pre_save_handler)
             signals.post_save.disconnect(post_save_handler)

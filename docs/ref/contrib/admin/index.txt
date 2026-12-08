@@ -2461,6 +2461,32 @@ The ``InlineModelAdmin`` class adds or customizes:
     ``None`` when adding a new parent. See the example for
     :class:`ModelAdmin.get_formsets_with_inlines`.
 
+.. method:: InlineModelAdmin.get_disabled_fields(request, obj)
+
+    .. versionadded:: 6.2
+
+    Returns names of fields to disable on an individual inline form. Unlike
+    :meth:`~ModelAdmin.get_readonly_fields`, ``obj`` is the existing inline
+    object, not the parent. It is ``None`` for new inline forms, including the
+    empty form used by the admin's add button. The default is an empty tuple.
+
+    For example, to prevent changes to the title of an existing chapter
+    while allowing it to be entered for a new chapter::
+
+        class ChapterInline(admin.TabularInline):
+            model = Chapter
+
+            def get_disabled_fields(self, request, obj):
+                return ("title",) if obj is not None else ()
+
+    Unlike :attr:`~ModelAdmin.readonly_fields`, disabled fields are still
+    rendered using their widgets. Missing form fields and the primary key field
+    used to identify inline objects are ignored.
+    Disabled inputs are not submitted by browsers, and Django ignores any
+    submitted value for such a field (see :attr:`django.forms.Field.disabled`).
+    With :attr:`~ModelAdmin.save_as`, provide any required values for the new
+    inline objects if the corresponding fields were disabled on the original.
+
 .. method:: InlineModelAdmin.get_extra(request, obj=None, **kwargs)
 
     Returns the number of extra inline forms to use. By default, returns the
