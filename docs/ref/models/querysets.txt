@@ -4351,6 +4351,9 @@ attribute:
     ``prefetch_related`` calls which store the cached result within a
     ``QuerySet`` instance.
 
+    Changing the list does not change the relationship. For example, appending
+    an object to the list does not add it to the related manager's results.
+
 ``prefetch_related_objects()``
 ------------------------------
 
