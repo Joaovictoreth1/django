@@ -384,9 +384,9 @@ demonstrates this::
         objects = models.Manager()
         on_site = CurrentSiteManager("publish_on")
 
-If you attempt to use
-:class:`~django.contrib.sites.managers.CurrentSiteManager` and pass a field
-name that doesn't exist, Django will raise a ``ValueError``.
+Pass the name of a field on the model, not a lookup path such as
+``author__site``. If Django cannot find the named field, it reports
+``sites.E001`` during :ref:`system checks <sites-system-checks>`.
 
 Finally, note that you'll probably want to keep a normal
 (non-site-specific) ``Manager`` on your model, even if you use
