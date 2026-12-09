@@ -942,14 +942,9 @@ class FilterExpression:
                 if ignore_failures:
                     obj = None
                 else:
-                    string_if_invalid = context.template.engine.string_if_invalid
-                    if string_if_invalid:
-                        if "%s" in string_if_invalid:
-                            return string_if_invalid % self.var
-                        else:
-                            return string_if_invalid
-                    else:
-                        obj = string_if_invalid
+                    obj = self.var._invalid_value(context)
+                    if obj:
+                        return obj
         else:
             obj = self.var
         for func, args in self.filters:
@@ -1096,6 +1091,12 @@ class Variable:
     def __str__(self):
         return self.var
 
+    def _invalid_value(self, context):
+        string_if_invalid = context.template.engine.string_if_invalid
+        if string_if_invalid and "%s" in string_if_invalid:
+            return string_if_invalid % self
+        return string_if_invalid
+
     def _resolve_lookup(self, context):
         """
         Perform resolution of a real variable (i.e. not a literal) against the
@@ -1145,7 +1146,7 @@ class Variable:
                     if getattr(current, "do_not_call_in_templates", False):
                         pass
                     elif getattr(current, "alters_data", False):
-                        current = context.template.engine.string_if_invalid
+                        current = self._invalid_value(context)
                     else:
                         try:  # method call (assuming no args required)
                             current = current()
@@ -1153,13 +1154,13 @@ class Variable:
                             try:
                                 current_signature = signature(current)
                             except ValueError:  # No signature found.
-                                current = context.template.engine.string_if_invalid
+                                current = self._invalid_value(context)
                             else:
                                 try:
                                     current_signature.bind()
                                 except TypeError:  # Arguments *were* required.
                                     # Invalid method call.
-                                    current = context.template.engine.string_if_invalid
+                                    current = self._invalid_value(context)
                                 else:
                                     raise
         except VariableDoesNotExist:
@@ -1179,7 +1180,7 @@ class Variable:
             )
 
             if getattr(e, "silent_variable_failure", False):
-                current = context.template.engine.string_if_invalid
+                current = self._invalid_value(context)
             else:
                 raise
 
