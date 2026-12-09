@@ -232,8 +232,7 @@ CSRF
 Database backends
 ~~~~~~~~~~~~~~~~~
 
-* MySQL and MariaDB now support multiplication and division of
-  :class:`~django.db.models.DurationField` expressions by scalar values.
+* ...
 
 Decorators
 ~~~~~~~~~~
