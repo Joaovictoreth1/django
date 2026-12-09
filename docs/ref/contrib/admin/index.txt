@@ -2070,6 +2070,11 @@ default templates used by the :class:`ModelAdmin` views:
     been saved. You can override it to change the default
     behavior after the object has been changed.
 
+    For example, the default "Save and add another" redirect reverses the
+    model's add URL without extra URL arguments. If a custom admin URL
+    pattern requires an argument such as a parent object's ID, override
+    ``response_change()`` to supply it when building that redirect.
+
 .. method:: ModelAdmin.response_delete(request, obj_display, obj_id)
 
     Determines the :class:`~django.http.HttpResponse` for the
