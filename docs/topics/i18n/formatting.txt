@@ -101,6 +101,17 @@ To activate or deactivate localization for a template block, use:
 When localization is disabled, the :ref:`localization settings <settings-l10n>`
 formats are applied.
 
+The :tfilter:`date` and :tfilter:`time` filters format values before the
+``localize`` tag can affect their output. Their default formats and named formats
+such as ``"DATE_FORMAT"`` and ``"TIME_FORMAT"`` still use the active locale's
+formats when available. To use a specific format, pass the format string
+itself:
+
+.. code-block:: html+django
+
+    {{ value|date:"Y-m-d" }}
+    {{ value|time:"H:i:s" }}
+
 See :tfilter:`localize` and :tfilter:`unlocalize` for template filters that
 will do the same job on a per-variable basis.
 
