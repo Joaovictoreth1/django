@@ -89,6 +89,12 @@ The ``FileSystemStorage`` class
         Flag to control allowing saving a new file over an existing one.
         Defaults to ``False``.
 
+        When ``True``, saving to an existing path replaces the file at that
+        path. If a :class:`~django.db.models.FileField` saves a replacement to
+        a different path, for example because
+        :attr:`~django.db.models.FileField.upload_to` generates a different
+        directory, Django does not delete the previous file.
+
     .. method:: get_created_time(name)
 
         Returns a :class:`~datetime.datetime` of the system's ctime, i.e.
