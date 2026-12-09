@@ -965,6 +965,13 @@ A :class:`CharField` that checks that the value is a valid email address using
 
 A file-upload field.
 
+A string :attr:`~Field.default` is a file name relative to the storage used by
+the field. Django does not upload or copy a file for this default, or prepend
+:attr:`~FileField.upload_to` to it. For example,
+``FileField(upload_to="uploads/", default="defaults/report.pdf")`` refers to
+``defaults/report.pdf`` in the storage; place the default file there before
+trying to access it.
+
 .. note::
     The ``primary_key`` argument isn't supported and will raise an error if
     used.
