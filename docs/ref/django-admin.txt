@@ -1265,6 +1265,10 @@ Prints the SQL for the named migration. This requires an active database
 connection, which it will use to resolve constraint names; this means you must
 generate the SQL against a copy of the database you wish to later apply it on.
 
+For example, a migration can contain a
+:class:`~django.db.migrations.operations.CreateModel` operation for an unmanaged
+model, but ``sqlmigrate`` does not generate a ``CREATE TABLE`` statement for it.
+
 Note that ``sqlmigrate`` doesn't colorize its output.
 
 .. cli-option:: --backwards
