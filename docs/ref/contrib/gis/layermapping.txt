@@ -203,6 +203,15 @@ Save Keyword Arguments       Description
 Troubleshooting
 ===============
 
+Missing related objects
+-----------------------
+
+When a :class:`~django.db.models.ForeignKey` is included in the mapping,
+:class:`LayerMapping` looks for an existing related object. If it cannot find
+one, it skips the feature by default, even if the field has ``null=True``.
+With ``strict=True``, :meth:`LayerMapping.save` raises ``MissingForeignKey``
+instead of continuing the import.
+
 Running out of memory
 ---------------------
 
