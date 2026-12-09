@@ -1263,6 +1263,18 @@ To query for missing keys, use the ``isnull`` lookup:
         ... ).filter(first_breed__startswith="lhasa", owner_name="Bob")
         <QuerySet [<Dog: Shep>]>
 
+    Use ``KT()`` to copy a JSON string to a text field with
+    :meth:`~django.db.models.query.QuerySet.update`:
+
+    .. code-block:: pycon
+
+        >>> Dog.objects.filter(name="Shep").update(name=KT("data__owner__name"))
+        1
+
+    This stores ``Bob`` without quotes. On PostgreSQL, using
+    ``F("data__owner__name")`` instead returns a JSON value, so the text field
+    stores ``"Bob"``, including the quotes.
+
 .. note::
 
     Due to the way in which key-path queries work,
