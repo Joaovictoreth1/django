@@ -68,6 +68,12 @@ migrations.
 
 Deletes the model from the project history and its table from the database.
 
+On SQLite, removing a child model in :ref:`multi-table inheritance
+<multi-table-inheritance>` drops the child's table but leaves the parent
+table and its rows intact. In contrast, calling
+:meth:`~django.db.models.Model.delete` on a child instance also deletes its
+corresponding parent row by default.
+
 ``RenameModel``
 ---------------
 
