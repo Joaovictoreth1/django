@@ -1148,6 +1148,11 @@ calling the appropriate methods on the wrapped expression.
         must also be called on any nested expressions. A ``copy()`` of ``self``
         should be returned with any necessary transformations.
 
+        Calling ``compiler.compile()`` directly does not resolve expressions.
+        For example, an :class:`F` expression must be resolved against a query
+        before it can be compiled, while a :class:`Value` expression can be
+        compiled without that step.
+
         ``query`` is the backend query implementation.
 
         ``allow_joins`` is a boolean that allows or denies the use of
