@@ -78,6 +78,16 @@ Related objects reference
         For many-to-many relationships ``add()`` accepts either model instances
         or field values, normally primary keys, as the ``*objs`` argument.
 
+        To add or remove the objects in a queryset, unpack it with ``*`` so
+        that each object is passed as a separate argument:
+
+        .. code-block:: pycon
+
+            >>> pizza = Pizza.objects.get(pk=1)
+            >>> toppings = Topping.objects.filter(pk__in=[2, 3])
+            >>> pizza.toppings.add(*toppings)
+            >>> pizza.toppings.remove(*toppings)
+
         Use the ``through_defaults`` argument to specify values for the new
         :ref:`intermediate model <intermediary-manytomany>` instance(s), if
         needed. You can use callables as values in the ``through_defaults``
