@@ -203,6 +203,12 @@ field.
     a variant of the R-Tree, while regular database indexes typically
     use B-Trees.
 
+On Oracle, the SQL generated for a geometry field's ``spatial_index`` includes
+``INDEXTYPE IS MDSYS.SPATIAL_INDEX``. The SQL generated for a plain
+:class:`~django.db.models.Index` on that field in
+:attr:`Meta.indexes <django.db.models.Options.indexes>` does not include this
+clause.
+
 .. _geometry-field-options:
 
 Geometry Field Options
