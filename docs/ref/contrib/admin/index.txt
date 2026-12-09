@@ -3383,6 +3383,19 @@ a new view to your admin site, extend the base
 :meth:`~django.contrib.admin.ModelAdmin.get_urls` method to include
 a pattern for your new view.
 
+Adding a URL pattern does not add a link to the admin index. To link to the
+view from that page, set :attr:`AdminSite.index_template` to a custom template.
+For example, if the URL pattern is named ``report``, the template can extend
+the default index and use the URL name to link to the view:
+
+.. code-block:: html+django
+
+    {% extends "admin/index.html" %}
+    {% block content %}
+        {{ block.super }}
+        <a href="{% url 'admin:report' %}">Report</a>
+    {% endblock %}
+
 .. note::
 
     Any view you render that uses the admin templates, or extends the base
