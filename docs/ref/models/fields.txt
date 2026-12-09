@@ -1553,6 +1553,9 @@ To query ``JSONField`` in the database, see :ref:`querying-jsonfield`.
 
 .. admonition:: Oracle users
 
+    When Django generates SQL to create a ``JSONField`` column on Oracle, it
+    uses the ``NCLOB`` data type and adds an ``IS JSON`` check constraint.
+
     Oracle Database does not support storing JSON scalar values. Only JSON
     objects and arrays (represented in Python using :class:`dict` and
     :class:`list`) are supported.
