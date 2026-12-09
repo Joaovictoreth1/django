@@ -386,6 +386,12 @@ Note that if the form :ref:`hasn't been validated
 ``form.errors``. A ``ValueError`` will be raised if the data in the form
 doesn't validate -- i.e., if ``form.errors`` evaluates to ``True``.
 
+When creating an object, an unbound form can display a model field's
+:attr:`~django.db.models.Field.default` as an initial value. In a bound form,
+the model default does not supply missing input for a required field. If you
+omit that field from the submitted data, validation fails even if the model
+field has a default.
+
 If an optional field doesn't appear in the form's data, the resulting model
 instance uses the model field :attr:`~django.db.models.Field.default`, if
 there is one, for that field. This behavior doesn't apply to fields that use
