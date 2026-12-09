@@ -29,9 +29,10 @@ in a form suitable for inclusion on your web page.
     templates will only include those files that are required to
     render the widgets on any given page.
 
-    If you like the widgets that the Django Admin application uses,
-    feel free to use them in your own application! They're all stored
-    in ``django.contrib.admin.widgets``.
+    The widgets are defined in ``django.contrib.admin.widgets``. The date and
+    time widgets' media includes the calendar scripts, but not the JavaScript
+    translation catalog they require. The admin change form template loads the
+    catalog separately, before the widget media.
 
 .. admonition:: Which JavaScript toolkit?
 
