@@ -105,9 +105,9 @@ Argument           Description
                    (e.g., a shapefile). Also accepts
                    :class:`django.contrib.gis.gdal.DataSource` instances.
 
-``mapping``        A dictionary: keys are strings corresponding to
-                   the model field, and values correspond to
-                   string field names for the OGR feature, or if the
+``mapping``        A dictionary whose keys are model field names, not Python
+                   properties, even if the properties have setters. Values
+                   correspond to field names for the OGR feature, or if the
                    model field is a geographic then it should
                    correspond to the OGR geometry type,
                    e.g., ``'POINT'``, ``'LINESTRING'``, ``'POLYGON'``.
