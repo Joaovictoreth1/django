@@ -832,6 +832,25 @@ subclass::
               def full_name(self):
                   return self.first_name + " " + self.last_name
 
+      To display and sort by an annotation, add it in
+      :meth:`~ModelAdmin.get_queryset` and use a method to display its value.
+      Put the method name, not the annotation alias, in ``list_display``.
+      Pass the alias as the method's ``ordering`` argument::
+
+          from django.contrib import admin
+          from django.db.models import Count
+
+
+          class UserGroupCountAdmin(admin.ModelAdmin):
+              list_display = ["username", "display_group_count"]
+
+              def get_queryset(self, request):
+                  return super().get_queryset(request).annotate(group_count=Count("groups"))
+
+              @admin.display(ordering="group_count", description="Groups")
+              def display_group_count(self, obj):
+                  return obj.group_count
+
     * Elements of ``list_display`` can also be properties
       ::
 
