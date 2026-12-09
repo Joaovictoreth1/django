@@ -1298,6 +1298,10 @@ a particular author, you could do this:
     :func:`~django.forms.models.modelformset_factory` and marks
     ``can_delete=True``.
 
+Saving an inline formset does not save unchanged extra forms. For example, if
+an extra book form displays a default title, submitting that title unchanged
+doesn't create a book. This also applies to inline forms in the admin.
+
 .. seealso::
 
     :ref:`Manually rendered can_delete and can_order
