@@ -280,9 +280,11 @@ provide this management data, the formset will be invalid:
     >>> formset.is_valid()
     False
 
-It is used to keep track of how many form instances are being displayed. If you
-are adding new forms via JavaScript, you should increment the count fields in
-this form as well. On the other hand, if you are using JavaScript to allow
+It is used to keep track of how many form instances are being displayed. When
+appending a new form with JavaScript, use the current ``form-TOTAL_FORMS`` as
+its index and then increment that count. Leave ``form-INITIAL_FORMS``
+unchanged: it tells the formset which forms were initially present, not how
+many forms are being submitted. If you are using JavaScript to allow
 deletion of existing objects, then you need to ensure the ones being removed
 are properly marked for deletion by including ``form-#-DELETE`` in the ``POST``
 data. It is expected that all forms are present in the ``POST`` data
