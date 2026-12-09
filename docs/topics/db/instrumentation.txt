@@ -18,6 +18,11 @@ do.
 Installing a wrapper is done in a context manager -- so the wrappers are
 temporary and specific to some flow in your code.
 
+Wrap the code that evaluates a lazy queryset, not just the code that
+constructs it. A stack trace captured by the wrapper shows where the SQL
+executes, not where the queryset was originally constructed if that happened
+earlier.
+
 As mentioned above, an example of a wrapper is a query execution blocker. It
 could look like this::
 
