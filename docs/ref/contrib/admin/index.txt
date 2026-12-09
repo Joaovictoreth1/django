@@ -19,6 +19,8 @@ then it's probably time to write your own views.
 In this document we discuss how to activate, use, and customize Django's admin
 interface.
 
+.. _admin-overview:
+
 Overview
 ========
 
@@ -1762,6 +1764,11 @@ default templates used by the :class:`ModelAdmin` views:
         #. The :func:`django.views.decorators.cache.never_cache` decorator is
            applied to prevent caching, ensuring the returned information is
            up-to-date.
+
+        The wrapper doesn't populate the template context. As in the example,
+        include :meth:`AdminSite.each_context` explicitly when rendering an
+        admin template from a custom view. This doesn't replace the template
+        context processors listed in :ref:`admin-overview`.
 
     .. note::
 
