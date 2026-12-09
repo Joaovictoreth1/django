@@ -60,6 +60,14 @@ override attributes set on the class. In this example, we set ``template_name``
 on the ``TemplateView``. A similar overriding pattern can be used for the
 ``url`` attribute on :class:`~django.views.generic.base.RedirectView`.
 
+For an "About" page that renders a fixed template, configuring
+``TemplateView`` in the URLconf avoids writing a separate view function or
+subclass. Use :attr:`~django.views.generic.base.ContextMixin.extra_context`
+for fixed values the template needs. If the page instead needs to compute
+those values from each request, a function that computes them and passes
+them to :func:`~django.shortcuts.render` keeps that logic in one place without
+requiring a ``get_context_data()`` override.
+
 
 Subclassing generic views
 =========================
