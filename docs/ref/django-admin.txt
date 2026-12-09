@@ -2175,7 +2175,11 @@ source distribution. It enables tab-completion of ``django`` and
 * Type ``sql``, then [TAB], to see all available options whose names start
   with ``sql``.
 
-See :doc:`/howto/custom-management-commands` for how to add customized actions.
+For custom management commands, Django's Bash completion can suggest option
+names declared in :meth:`~django.core.management.BaseCommand.add_arguments`.
+It doesn't suggest the values listed in an argument's ``choices``.
+
+See :doc:`/howto/custom-management-commands` for how to write custom commands.
 
 Black formatting
 ----------------
