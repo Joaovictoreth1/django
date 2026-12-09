@@ -74,6 +74,11 @@ commands.
 Run ``django help <command>`` to display a description of the given
 command and a list of its available options.
 
+When project settings are available, Django initializes the project before
+displaying help, including for ``django --help``. This initialization configures
+logging unless automatic logging configuration is disabled. A logging
+configuration error can therefore prevent help from being displayed.
+
 App names
 ---------
 
