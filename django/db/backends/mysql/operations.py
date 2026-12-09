@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
 from django.db.backends.base.operations import BaseDatabaseOperations
@@ -149,6 +150,11 @@ class DatabaseOperations(BaseDatabaseOperations):
 
     def format_for_duration_arithmetic(self, sql):
         return "INTERVAL %s MICROSECOND" % sql
+
+    def convert_durationfield_value(self, value, expression, connection):
+        if isinstance(value, Decimal):
+            value = round(value)
+        return super().convert_durationfield_value(value, expression, connection)
 
     def force_no_ordering(self):
         """
