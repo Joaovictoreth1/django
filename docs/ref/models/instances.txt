@@ -419,6 +419,11 @@ field values. The optional ``exclude`` argument allows you to provide a ``set``
 of field names to exclude from validation. It will raise a
 :exc:`~django.core.exceptions.ValidationError` if any fields fail validation.
 
+The uniqueness queries use the model's default manager. With
+:doc:`multiple databases </topics/db/multi-db>`, the manager's read database
+can differ from the database the instance was loaded from or the database
+specified by ``using`` in a subsequent :meth:`~Model.save` call.
+
 :class:`~django.db.models.UniqueConstraint`\s defined in the
 :attr:`Meta.constraints <django.db.models.Options.constraints>` are validated
 by :meth:`Model.validate_constraints`.
