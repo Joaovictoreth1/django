@@ -3267,8 +3267,9 @@ Templates can override or extend base admin templates as described in
 
     Returns a queryset for the related
     :class:`~django.contrib.admin.models.LogEntry` instances, shown on the site
-    index page. This method can be overridden to filter the log entries by
-    other criteria.
+    index page. The default "Recent actions" list shows the current user's
+    entries without filtering by the current :doc:`site </ref/contrib/sites>`.
+    Override this method to apply additional filters to the queryset.
 
 .. _hooking-adminsite-to-urlconf:
 
