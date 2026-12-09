@@ -154,9 +154,12 @@ Fields
 
     .. admonition:: User friendly forms
 
-        ``HStoreField`` is not particularly user friendly in most cases,
-        however it is a useful way to format data from a client-side widget for
-        submission to the server.
+        To use a key-value editor in the admin, set a custom widget for the
+        model's :class:`~django.contrib.postgres.fields.HStoreField` using
+        :attr:`~django.contrib.admin.ModelAdmin.formfield_overrides`. The
+        widget can display separate inputs for keys and values, but it
+        should submit their contents as a single JSON object under the
+        field's name. This lets the form field keep its usual validation.
 
     .. note::
 
