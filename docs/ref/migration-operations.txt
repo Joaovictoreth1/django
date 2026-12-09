@@ -232,6 +232,12 @@ field like ``models.IntegerField()`` on most databases.
 Changes a field's name (and, unless :attr:`~django.db.models.Field.db_column`
 is set, its column name).
 
+On SQLite, replacing a :class:`~django.db.models.CharField` primary key with
+an :class:`~django.db.models.AutoField` of a different name can result in
+``makemigrations`` generating :class:`RemoveField` and :class:`AddField` rather
+than ``RenameField``. If the migration succeeds, these operations replace the
+old column without converting its values to the new primary keys.
+
 ``AddIndex``
 ------------
 
