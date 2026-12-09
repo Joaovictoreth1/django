@@ -797,6 +797,12 @@ Other Properties & Methods
 
         Returns whether or not this ``LineString`` is closed.
 
+    .. attribute:: array
+
+        Returns the coordinates as a NumPy array if NumPy is available, or as
+        a list of coordinate tuples otherwise. Use ``list(line)`` if you need a
+        list of coordinate tuples regardless of whether NumPy is installed.
+
 ``LinearRing``
 --------------
 
