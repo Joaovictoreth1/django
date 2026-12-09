@@ -133,6 +133,11 @@ Makes or deletes the ``_order`` column needed for the
 :attr:`~django.db.models.Options.order_with_respect_to` option on the ``Meta``
 subclass.
 
+When this operation adds the ``_order`` column, it initializes it to zero for
+existing rows, regardless of their previous ordering. To give those rows a
+specific order, follow this operation with a :class:`RunPython` data migration
+that sets ``_order`` within each group of related rows.
+
 ``AlterModelOptions``
 ---------------------
 
