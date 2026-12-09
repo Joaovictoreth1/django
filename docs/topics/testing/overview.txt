@@ -209,7 +209,9 @@ with ability to share the database between threads.
     your code* anyway - rewrite your code so that it doesn't do this.
 
     This also applies to customized implementations of
-    :meth:`~django.apps.AppConfig.ready`.
+    :meth:`~django.apps.AppConfig.ready` and to unittest's ``load_tests`` hook,
+    which runs during test discovery. In contrast, unittest's ``setUpModule``
+    runs after Django sets up the databases requested by the test suite.
 
 .. seealso::
 
