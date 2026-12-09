@@ -622,6 +622,10 @@ Here's a sample configuration which uses a MySQL option file::
 Several other `MySQLdb connection options`_ may be useful, such as ``ssl``,
 ``init_command``, and ``sql_mode``.
 
+The ``charset`` option sets the character set for the connection. To set the
+defaults for the test database when it is created, use :setting:`TEST_CHARSET`
+and :setting:`TEST_COLLATION` in the ``TEST`` dictionary instead.
+
 .. _MySQL option file: https://dev.mysql.com/doc/refman/en/option-files.html
 .. _MySQLdb connection options: https://mysqlclient.readthedocs.io/user_guide.html#functions-and-attributes
 
