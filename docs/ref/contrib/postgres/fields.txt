@@ -604,6 +604,23 @@ the ``default_bounds`` argument.
     returns a range in a canonical form that includes the lower bound and
     excludes the upper bound, that is ``[)``.
 
+    To update a date range using two date fields as its bounds, use a
+    :class:`~django.db.models.Func` expression that calls PostgreSQL's
+    ``daterange()`` constructor. A tuple of
+    :class:`~django.db.models.F` expressions isn't resolved as a SQL expression::
+
+        from django.contrib.postgres.fields import DateRangeField
+        from django.db.models import F, Func
+
+        Event.objects.update(
+            dates=Func(
+                F("start"),
+                F("end"),
+                function="daterange",
+                output_field=DateRangeField(),
+            )
+        )
+
 Querying Range Fields
 ---------------------
 
