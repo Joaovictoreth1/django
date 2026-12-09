@@ -20,11 +20,16 @@ This tutorial assumes familiarity with Django; thus, if you're brand new to
 Django, please read through the :doc:`regular tutorial </intro/tutorial01>` to
 familiarize yourself with Django first.
 
-.. note::
+Before starting, follow the :doc:`GeoDjango installation instructions
+</ref/contrib/gis/install/index>` to set up the spatial database and install the
+libraries you'll use in the tutorial. You'll encounter two of those libraries:
 
-    GeoDjango has additional requirements beyond what Django requires -- please
-    consult the :doc:`installation documentation
-    </ref/contrib/gis/install/index>` for more details.
+* :ref:`GDAL <gdal-overview>` (Geospatial Data Abstraction Library) reads
+  geographic data and transforms coordinates. In this tutorial, you'll use it
+  to inspect and import a shapefile.
+* :ref:`GEOS <geos-overview>` (Geometry Engine - Open Source) works with
+  geometries such as points and polygons. You'll use a GEOS point to find a
+  country whose border intersects that point.
 
 This tutorial will guide you through the creation of a geographic web
 application for viewing the `world borders`_. [#]_ Some of the code
