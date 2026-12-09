@@ -476,6 +476,11 @@ subclass::
     side by side. See :attr:`~ModelAdmin.filter_vertical` to use a vertical
     interface.
 
+    To submit a form from JavaScript after either filter interface has
+    initialized, use ``form.requestSubmit()``. The widget uses the form's
+    ``submit`` event to include all chosen options. Calling ``form.submit()``
+    skips that event and can omit chosen options.
+
 .. attribute:: ModelAdmin.filter_vertical
 
     Same as :attr:`~ModelAdmin.filter_horizontal`, but uses a vertical display
