@@ -260,6 +260,12 @@ For example::
     class MyModel(models.Model):
         my_file = models.FileField(storage=select_storage)
 
+Pass the function itself (``storage=select_storage``), not its return value
+(``storage=select_storage()``). With the function, :ref:`migrations serialize
+its import path <migration-serializing>` instead of the storage instance it
+returns. Changing which storage the same function returns in different
+environments doesn't by itself generate an ``AlterField`` migration.
+
 In order to set a storage defined in the :setting:`STORAGES` setting you can
 use :data:`~django.core.files.storage.storages`::
 
