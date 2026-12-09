@@ -1385,7 +1385,11 @@ lookups:
     >>> Restaurant.objects.prefetch_related(Prefetch("pizzas__toppings"))
 
 You can provide a custom queryset with the optional ``queryset`` argument.
-This can be used to change the default ordering of the queryset:
+When prefetching a reverse :class:`~django.db.models.ForeignKey` relation,
+Django still restricts the custom queryset to objects related to the
+instances being prefetched for.
+
+You can use a custom queryset to change the default ordering:
 
 .. code-block:: pycon
 
