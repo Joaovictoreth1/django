@@ -300,6 +300,26 @@ MySQL       ``ST_Equals(poly, geom)``
 SpatiaLite  ``Equals(poly, geom)``
 ==========  =================================================
 
+On PostGIS, spatial equality doesn't require coordinates to be in the same
+order. To compare both the geometry and its coordinate order, call
+`ST_OrderingEquals() <https://postgis.net/docs/ST_OrderingEquals.html>`_ using
+a :class:`~django.db.models.Func` expression. For example, if ``Segment.line``
+is a :class:`~django.contrib.gis.db.models.LineStringField`::
+
+    from django.contrib.gis.db.models import LineStringField
+    from django.contrib.gis.geos import LineString
+    from django.db.models import BooleanField, F, Func, Value
+
+    line = LineString((0, 0), (1, 1), srid=4326)
+    Segment.objects.filter(
+        Func(
+            F("line"),
+            Value(line, output_field=LineStringField(srid=line.srid)),
+            function="ST_OrderingEquals",
+            output_field=BooleanField(),
+        )
+    )
+
 .. fieldlookup:: exact
     :noindex:
 .. fieldlookup:: same_as
