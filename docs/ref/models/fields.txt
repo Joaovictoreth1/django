@@ -2445,6 +2445,16 @@ In this example, the ``Car.manufacturer`` relationship will resolve to
 ``production.Manufacturer``, as it points to the concrete model defined
 within the ``production/models.py`` file.
 
+When inspecting the foreign key's ``target_field``, get the field from the
+concrete model. Accessing ``target_field`` on the field from ``AbstractCar``
+raises ``ValueError`` because its string reference hasn't been resolved:
+
+.. code-block:: pycon
+
+    >>> from production.models import Car, Manufacturer
+    >>> Car._meta.get_field("manufacturer").target_field is Manufacturer._meta.pk
+    True
+
 .. admonition:: Reusable models with relative references
 
     Relative references allow the creation of reusable abstract models with
