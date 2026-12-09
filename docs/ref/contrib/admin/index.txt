@@ -2517,6 +2517,12 @@ The ``InlineModelAdmin`` class adds or customizes:
     Should return ``True`` if editing an inline object is permitted, ``False``
     otherwise. ``obj`` is the parent object being edited.
 
+To let users add new inline objects without changing existing ones, grant
+view and add permissions for the inline model, but not change permission.
+For users who can edit the parent, existing inline objects are displayed
+as read-only while the forms for new objects remain editable. In contrast,
+``get_readonly_fields()`` applies to both existing and new inline forms.
+
 .. method:: InlineModelAdmin.has_delete_permission(request, obj=None)
 
     Should return ``True`` if deleting an inline object is permitted, ``False``
