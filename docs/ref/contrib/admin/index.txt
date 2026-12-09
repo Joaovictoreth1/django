@@ -586,6 +586,11 @@ subclass::
         ``radio_fields``, and ``autocomplete_fields`` imply custom widgets of
         their own.
 
+    If you use :class:`~django.forms.CheckboxSelectMultiple` for a many-to-many
+    field, adding a related object through the admin's popup doesn't update
+    the list of checkboxes on the open form. The new choice won't appear
+    until the form is loaded again.
+
 .. attribute:: ModelAdmin.inlines
 
     See :class:`InlineModelAdmin` objects below as well as
