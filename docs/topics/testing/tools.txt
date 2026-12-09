@@ -100,6 +100,11 @@ Note a few important things about how the test client works:
 * To resolve URLs, the test client uses whatever URLconf is pointed-to by
   your :setting:`ROOT_URLCONF` setting.
 
+* The test client doesn't require ``django.contrib.auth`` to make requests
+  such as :meth:`~Client.get`. Authentication helpers such as
+  :meth:`~Client.login` and :meth:`~Client.force_login` use Django's
+  :doc:`authentication system </topics/auth/index>`.
+
 * Although the above example would work in the Python interactive
   interpreter, some of the test client's functionality, notably the
   template-related functionality, is only available *while tests are
