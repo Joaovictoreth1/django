@@ -121,6 +121,13 @@ You can specify a custom filename pattern match using the ``-p`` (or
 
     $ ./manage.py test --pattern="tests_*.py"
 
+With Django's default test runner, an unhandled exception in a background
+thread doesn't by itself make the test fail. Calling ``Thread.join()`` waits
+for the thread to finish but doesn't propagate its exception. To surface a
+worker's exception in the test, you can submit the work to a
+``concurrent.futures.ThreadPoolExecutor`` and call ``result()`` on the
+returned future from the test method.
+
 If you press ``Ctrl-C`` while the tests are running, the test runner will
 wait for the currently running test to complete and then exit gracefully.
 During a graceful exit the test runner will output details of any test
