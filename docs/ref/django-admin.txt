@@ -449,8 +449,10 @@ For example, to output the data as a compressed JSON file:
 
 .. cli:: flush
 
-Removes all data from the database and re-executes any post-synchronization
-handlers. The table of which migrations have been applied is not cleared.
+Removes data from the database and sends the
+:data:`~django.db.models.signals.post_migrate` signal after flushing tables.
+It does not clear the record of applied migrations, so running :cli:`migrate`
+afterward will not rerun previously applied data migrations.
 
 If you would rather start from an empty database and rerun all migrations, you
 should drop and recreate the database and then run :cli:`migrate` instead.
