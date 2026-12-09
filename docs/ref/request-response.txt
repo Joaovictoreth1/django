@@ -1024,6 +1024,10 @@ Methods
     Sets a cookie. The parameters are the same as in the
     :class:`~http.cookies.Morsel` cookie object in the Python standard library.
 
+    Within a response, cookies are keyed by name. Calling ``set_cookie()``
+    again with the same name updates the existing cookie instead of adding a
+    second one, even if you specify a different path or domain.
+
     * ``max_age`` should be a :class:`~datetime.timedelta` object, an integer
       number of seconds, or ``None`` (default) if the cookie should last only
       as long as the client's browser session. If ``expires`` is not specified,
