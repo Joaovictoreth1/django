@@ -62,7 +62,12 @@ either all or none of the changes will be committed.
     errors after starting to send the response.
 
 In practice, this feature wraps every view function in the :func:`atomic`
-decorator described below.
+decorator described below. If the request is already inside an ``atomic``
+block, the wrapper can create a savepoint instead of starting a transaction.
+For example, on SQLite, when :class:`~django.test.TestCase` runs a test inside
+a transaction, savepoint statements can count toward
+:meth:`~django.test.TransactionTestCase.assertNumQueries` even if the view
+itself doesn't query the database.
 
 Note that only the execution of your view is enclosed in the transactions.
 Middleware runs outside of the transaction, and so does the rendering of
