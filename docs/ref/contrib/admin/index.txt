@@ -353,7 +353,9 @@ subclass::
 
 .. attribute:: ModelAdmin.fieldsets
 
-    Set ``fieldsets`` to control the layout of admin "add" and "change" pages.
+    Set ``fieldsets`` to control the layout of the main form on admin "add" and
+    "change" pages. The default template renders the inlines after the main
+    form's fieldsets.
 
     ``fieldsets`` is a list of 2-tuples, in which each 2-tuple represents a
     ``<fieldset>`` on the admin form page. (A ``<fieldset>`` is a "section" of
