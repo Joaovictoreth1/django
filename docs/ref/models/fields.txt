@@ -1397,6 +1397,12 @@ are converted to lowercase.
 If you allow for blank values, you have to allow for null values since blank
 values are stored as null.
 
+On PostgreSQL, lookups such as ``exact`` and ``gte`` compare the ``inet`` column
+directly, so they can use an index on that column. In contrast, ``startswith``
+applies the PostgreSQL ``HOST()`` function to the column before matching the text.
+An ordinary index on the column does not support that predicate as an index
+condition.
+
 ``ImageField``
 --------------
 
