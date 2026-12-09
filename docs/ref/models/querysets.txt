@@ -551,6 +551,18 @@ query spans multiple tables, it's possible to get duplicate results when a
     :meth:`values` together, be careful when ordering by fields not in the
     :meth:`values` call.
 
+    If you need one row per object ordered by a single value from its
+    related rows, use :meth:`annotate` to compute that value. For example,
+    to order each blog by its earliest entry date, order by the
+    :class:`~django.db.models.Min` annotation instead of ordering by each
+    entry's date and calling ``distinct()``::
+
+        from django.db.models import Min
+
+        Blog.objects.annotate(first_pub_date=Min("entry__pub_date")).order_by(
+            "first_pub_date", "pk"
+        )
+
 On PostgreSQL only, you can pass positional arguments (``*fields``) in order to
 specify the names of fields to which the ``DISTINCT`` should apply. This
 translates to a ``SELECT DISTINCT ON`` SQL query. Here's the difference. For a
