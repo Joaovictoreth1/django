@@ -236,6 +236,12 @@ original change list page. However, some actions, especially more complex ones,
 will need to return intermediate pages. For example, the built-in delete action
 asks for confirmation before deleting the selected objects.
 
+The built-in delete action's confirmation form submits one form field per
+selected object. If the confirmation submission exceeds
+:setting:`DATA_UPLOAD_MAX_NUMBER_FIELDS`, Django rejects it with a bad request
+response and no objects are deleted. To stay below the limit, select and delete
+objects in smaller batches.
+
 To provide an intermediary page, return an :class:`~django.http.HttpResponse`
 (or subclass) from your action. For example, you might write an export function
 that uses Django's :doc:`serialization functions </topics/serialization>` to
