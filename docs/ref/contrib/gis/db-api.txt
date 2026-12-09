@@ -26,6 +26,15 @@ Django supports spatial functions operating on real geometries available in
 modern MySQL versions. However, the spatial functions are not as rich as other
 backends like PostGIS.
 
+Oracle spatial metadata
+-----------------------
+
+For a two-dimensional geometry column, the Oracle schema editor generates an
+``INSERT`` into ``USER_SDO_GEOM_METADATA`` with dimension names ``LONG`` and
+``LAT``. For example, the generated statement for a
+:class:`~django.contrib.gis.db.models.PointField` with ``srid=3857`` uses
+these names and specifies ``3857`` as the SRID.
+
 Raster Support
 --------------
 
