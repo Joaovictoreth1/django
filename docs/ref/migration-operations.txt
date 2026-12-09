@@ -172,6 +172,10 @@ because the migration is adding a non-nullable field to a table and needs
 a default value to put into existing rows. It does not affect the behavior
 of setting defaults in the database directly.
 
+When ``AddField`` evaluates a callable default to populate existing rows, it
+does so before the new column is available. Queries in the callable must not
+reference the column being added.
+
 .. warning::
 
     On older databases, adding a field with a default value may cause a full
