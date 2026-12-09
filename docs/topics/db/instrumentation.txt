@@ -101,6 +101,11 @@ To use this, you would create a logger object and install it as a wrapper::
     # Now we can print the log.
     print(ql.queries)
 
+To include a stack trace in each entry, import :func:`traceback.format_stack`
+and add ``current_query["stack"] = format_stack()`` before calling ``execute()``
+in ``QueryLogger.__call__()``. The wrapper can collect these traces even when
+:setting:`DEBUG` is ``False``, independently of ``connection.queries``.
+
 .. currentmodule:: django.db
 
 ``connection.execute_wrapper()``
