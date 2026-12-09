@@ -82,6 +82,11 @@ look like this::
 
         self.stdout.write("Unterminated line", ending="")
 
+    The :func:`~django.core.management.call_command` function can redirect
+    these proxies with its ``stdout`` and ``stderr`` options. These options
+    don't redirect records emitted through Python's :mod:`logging` module;
+    use :doc:`logging configuration </topics/logging>` to route those records.
+
 The new custom command can be called using ``python manage.py closepoll
 <poll_ids>``.
 
