@@ -134,7 +134,9 @@ Examples (when 'now' is 17 Feb 2007 16:30:00):
 ``ordinal``
 ===========
 
-Converts an integer to its ordinal as a string.
+Converts an integer to its ordinal as a string. The result can vary by
+language, but the filter does not take the noun or its grammatical gender into
+account.
 
 Examples:
 
