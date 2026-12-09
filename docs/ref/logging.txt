@@ -144,6 +144,10 @@ raised as ``ERROR`` messages; 4XX responses are raised as ``WARNING``
 messages. Requests that are logged to the ``django.security`` logger aren't
 logged to ``django.request``.
 
+Lowering the level of this logger to ``DEBUG`` doesn't make Django log
+successful responses. The development server logs those separately through
+:ref:``django.server`` <django-server-logger>.
+
 Messages to this logger have the following extra context:
 
 * ``status_code``: The HTTP response code associated with the request.
