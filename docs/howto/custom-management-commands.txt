@@ -246,7 +246,9 @@ All attributes can be set in your derived class and can be used in
 
     See :ref:`syntax-coloring` to learn how to modify the color palette and to
     see the available styles (use uppercased versions of the "roles" described
-    in that section).
+    in that section). The :envvar:`DJANGO_COLORS` environment variable can
+    change the colors of existing roles, but it does not add new methods to
+    ``self.style``.
 
     If you pass the :option:`--no-color` option when running your command, all
     ``self.style()`` calls will return the original string uncolored.
