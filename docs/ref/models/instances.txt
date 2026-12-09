@@ -935,6 +935,11 @@ For every field that has :attr:`~django.db.models.Field.choices` set, the
 object will have a ``get_FOO_display()`` method, where ``FOO`` is the name of
 the field. This method returns the "human-readable" value of the field.
 
+If the field value doesn't match a choice, the method returns the field value
+instead. Use choice values of the same type as the field. For example, for a
+:class:`~django.db.models.CharField`, use the string ``"1"`` rather than the
+integer ``1`` as the choice value, since the field is read back as a string.
+
 For example::
 
     from django.db import models
