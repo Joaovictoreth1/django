@@ -218,6 +218,13 @@ The ``ContentTypeManager``
         :class:`~django.contrib.contenttypes.models.ContentType` of proxy
         models.
 
+    Django doesn't create content types for automatically generated
+    many-to-many intermediary models when running :cli:`migrate`.
+    However, passing one of these models explicitly to
+    :meth:`~ContentTypeManager.get_for_model` or
+    :meth:`~ContentTypeManager.get_for_models` creates its content type
+    if it doesn't already exist.
+
     .. method:: get_by_natural_key(app_label, model)
 
         Returns the :class:`~django.contrib.contenttypes.models.ContentType`
