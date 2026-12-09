@@ -258,6 +258,13 @@ you know that you won't need (or won't need in most cases) to avoid loading
 them. Note that if you *do* use them, the ORM will have to go and get them in
 a separate query, making this a pessimization if you use it inappropriately.
 
+With :ref:`multi-table inheritance <multi-table-inheritance>`, loading only
+fields from the child table can avoid a join to the parent table. For example,
+if ``Shop`` inherits from ``Place`` and defines a field named ``opening_hours``,
+then on SQLite, ``Shop.objects.only("opening_hours")`` can load a shop without
+joining the place table. Accessing a deferred field from ``Place`` on that
+instance requires another query.
+
 Don't be too aggressive in deferring fields without profiling as the database
 has to read most of the non-text, non-``VARCHAR`` data from the disk for a
 single row in the results, even if it ends up only using a few columns. The
