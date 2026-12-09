@@ -295,6 +295,10 @@ Manager methods
         :class:`~django.contrib.auth.models.User` object will have
         :attr:`~django.contrib.auth.models.User.is_active` set to ``True``.
 
+        This normalization is part of user creation. Django does not normalize
+        email lookup values passed to methods such as
+        :meth:`~django.db.models.query.QuerySet.filter`.
+
         If no password is provided,
         :meth:`~django.contrib.auth.models.User.set_unusable_password` will
         be called.
@@ -792,4 +796,3 @@ Utility functions
     :setting:`AUTHENTICATION_BACKENDS`, if a user isn't returned by the
     backend's ``get_user()`` method, or if the session auth hash doesn't
     validate.
-
