@@ -311,6 +311,10 @@ On MySQL/MariaDB, you can do this with the ``mysql`` command's ``-e`` flag:
     database configuration in :setting:`DATABASES` are passed to the
     command-line client, e.g. ``'isolation_level'``.
 
+    For PostgreSQL, ``OPTIONS["options"]`` isn't passed to ``psql``. To pass
+    connection options to ``psql``, set the ``PGOPTIONS`` environment variable
+    when running ``dbshell``.
+
 ``diffsettings``
 ----------------
 
