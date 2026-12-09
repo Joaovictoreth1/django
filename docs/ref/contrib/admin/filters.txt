@@ -41,6 +41,13 @@ using the ``__`` lookup, for example::
     class PersonAdmin(admin.UserAdmin):
         list_filter = ["company__name"]
 
+When two field-based list filters span the same multi-valued relationship,
+they can match different related objects. For example, filters for a related
+user who is active and a related user who is staff can match a group with an
+active non-staff user and an inactive staff user. See
+:ref:`spanning-multi-valued-relationships` for how separate queryset filters
+work across these relationships.
+
 Using a ``SimpleListFilter``
 ============================
 

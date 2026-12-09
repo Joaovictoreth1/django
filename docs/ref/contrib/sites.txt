@@ -291,14 +291,12 @@ file to avoid duplicating shared settings) and then specify the appropriate
 Caching the current ``Site`` object
 ===================================
 
-As the current site is stored in the database, each call to
-``Site.objects.get_current()`` could result in a database query. But Django is
-a little cleverer than that: on the first request, the current site is cached,
-and any subsequent call returns the cached data instead of hitting the
-database.
+``Site.objects.get_current()`` caches the current site the first time it
+retrieves it from the database. The cache is local to each process: saving a
+site in one process doesn't invalidate the cached site in another process.
 
 If for any reason you want to force a database query, you can tell Django to
-clear the cache using ``Site.objects.clear_cache()``::
+clear the current process's cache using ``Site.objects.clear_cache()``::
 
     # First call; current site fetched from database.
     current_site = Site.objects.get_current()
