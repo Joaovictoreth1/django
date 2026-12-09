@@ -759,6 +759,17 @@ Alternatively it is possible to register the inclusion tag using a
 
 ...when first creating the function.
 
+To use the same function with different templates, register it once for each
+template with a distinct tag name::
+
+    register.inclusion_tag("results.html", name="show_results")(show_results)
+    register.inclusion_tag("compact_results.html", name="show_compact_results")(
+        show_results
+    )
+
+In a template, use ``{% show_results poll %}`` or
+``{% show_compact_results poll %}`` to select the corresponding tag.
+
 Sometimes, your inclusion tags might require a large number of arguments,
 making it a pain for template authors to pass in all the arguments and remember
 their order. To solve this, Django provides a ``takes_context`` option for
