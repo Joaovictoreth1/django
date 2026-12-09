@@ -130,6 +130,12 @@ All file upload handlers should be subclasses of
 ``django.core.files.uploadhandler.FileUploadHandler``. You can define upload
 handlers wherever you wish.
 
+In Django's multipart parser, file upload callbacks run before parsing
+finishes. They don't receive ordinary form fields, and
+:attr:`~django.http.HttpRequest.POST` isn't populated with those fields yet,
+even if the fields precede the file in the request body. Use the parsed form
+fields after parsing, for example when processing the form in the view.
+
 Required methods
 ----------------
 
