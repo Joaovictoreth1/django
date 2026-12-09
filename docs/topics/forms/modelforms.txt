@@ -413,6 +413,13 @@ object before saving it, or if you want to use one of the specialized
 :ref:`model saving options <ref-models-force-insert>`. ``commit`` is ``True``
 by default.
 
+If the form supplies a new upload for a :class:`~django.db.models.FileField`,
+``save(commit=False)`` leaves the upload on the returned instance without
+writing it to storage. Saving the instance writes the file. By contrast,
+calling :meth:`~django.db.models.fields.files.FieldFile.save` with
+``save=False`` writes the file immediately and skips only saving the model
+instance to the database.
+
 Another side effect of using ``commit=False`` is seen when your model has
 a many-to-many relation with another model. If your model has a many-to-many
 relation and you specify ``commit=False`` when you save a form, Django cannot
