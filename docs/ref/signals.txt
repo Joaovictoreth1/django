@@ -160,6 +160,11 @@ Arguments sent with this signal:
 Like :data:`pre_save`, but sent at the end of the
 :meth:`~django.db.models.Model.save` method.
 
+This signal can be sent before the surrounding transaction commits. To run
+an action only after a successful commit, register it with
+:func:`~django.db.transaction.on_commit` and pass the signal's ``using``
+argument to select the same database connection.
+
 Arguments sent with this signal:
 
 ``sender``
