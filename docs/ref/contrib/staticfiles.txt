@@ -213,6 +213,11 @@ Overrides the core :cli:`runserver` command if the ``staticfiles`` app
 is :setting:`installed<INSTALLED_APPS>` and adds automatic serving of static
 files. File serving doesn't run through :setting:`MIDDLEWARE`.
 
+The development server looks up files using :setting:`STATICFILES_FINDERS`.
+Files that exist only in :setting:`STATIC_ROOT`, such as output generated
+during :cli:`collectstatic` post-processing, are not served unless a finder
+can locate them.
+
 The command adds these options:
 
 .. cli-option:: --nostatic
