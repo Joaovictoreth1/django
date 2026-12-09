@@ -1903,6 +1903,10 @@ manager for a given query you can use the following syntax::
 If ``EntryManager`` performed default filtering in its ``get_queryset()``
 method, that filtering would apply to the ``all()`` call.
 
+For both the default manager and a manager selected by name, Django creates a
+new instance of a subclass. It does not pass the arguments used to instantiate
+the manager declared on the model.
+
 Specifying a custom reverse manager also enables you to call its custom
 methods::
 
