@@ -637,8 +637,9 @@ When autocommit is enabled, savepoints don't make sense. When it's disabled,
 commits before any statement other than ``SELECT``, ``INSERT``, ``UPDATE``,
 ``DELETE`` and ``REPLACE``.) This bug has two consequences:
 
-- The low level APIs for savepoints are only usable inside a transaction i.e.
-  inside an :func:`atomic` block.
+- The low-level savepoint APIs are only usable inside an :func:`atomic` block.
+  Outside a block, :func:`savepoint_create` returns ``None`` instead of creating
+  a savepoint, even if you've disabled autocommit and started a transaction.
 - It's impossible to use :func:`atomic` when autocommit is turned off.
 
 Transactions in MySQL
