@@ -185,6 +185,10 @@ Messages relating to the interaction of code with the database. For example,
 every application-level SQL statement executed by a request is logged at the
 ``DEBUG`` level to this logger.
 
+Statements that raise a database exception are also logged at ``DEBUG``, not
+``ERROR``. Look in the log record for the SQL and parameters; this logger
+does not add them to the exception.
+
 Messages to this logger have the following extra context:
 
 * ``duration``: The time taken to execute the SQL statement.
