@@ -839,6 +839,10 @@ classes, as needed. The HTML will look something like:
     >>> f["subject"].legend_tag(attrs={"class": "foo"})
     <legend for="id_subject" class="foo required">Subject:</legend>
 
+These attributes don't add classes to the widget itself. To style the input
+element rather than the row, set the ``class`` key in
+:attr:`~django.forms.Widget.attrs` on the field's widget.
+
 You may further modify the rendering of form rows by using a
 :ref:`custom BoundField <custom-boundfield>`.
 
