@@ -130,6 +130,9 @@ example).
 How fixtures are saved to the database
 ======================================
 
+When loading an XML fixture, :cli:`loaddata` reads the input incrementally. It
+can start saving objects without reading the entire fixture file into memory.
+
 When fixture files are processed, the data is saved to the database as is.
 Model defined :meth:`~django.db.models.Model.save` methods are not called, and
 any :data:`~django.db.models.signals.pre_save`,
