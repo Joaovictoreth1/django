@@ -1013,6 +1013,17 @@ on the resulting ``QuerySet``. Further, databases place restrictions on
 what operations are allowed in the combined queries. For example, most
 databases don't allow ``LIMIT`` or ``OFFSET`` in the combined queries.
 
+To apply a filter to both querysets in a union, call :meth:`filter` on each
+queryset before calling ``union()``:
+
+.. code-block:: pycon
+
+    >>> django_entries = Entry.objects.filter(headline__startswith="Django")
+    >>> python_entries = Entry.objects.filter(headline__startswith="Python")
+    >>> django_entries.filter(pub_date__year=2025).union(
+    ...     python_entries.filter(pub_date__year=2025)
+    ... )
+
 ``intersection()``
 ~~~~~~~~~~~~~~~~~~
 
