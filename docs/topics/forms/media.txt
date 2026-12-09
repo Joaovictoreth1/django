@@ -470,6 +470,12 @@ on forms are the same as the rules for widgets: declarations can be
 static or dynamic; path and inheritance rules for those declarations
 are exactly the same.
 
+Use the form instance's ``media`` property to render its assets rather than
+reading the inner ``Media`` class. For example, if ``CombinedForm`` inherits
+from two forms that each declare JavaScript assets, ``CombinedForm.Media.js``
+refers to the first base form's declaration. With the default inheritance
+behavior, ``CombinedForm().media`` combines assets from both base forms.
+
 Regardless of whether you define a ``media`` declaration, *all* Form
 objects have a ``media`` property. The default value for this property
 is the result of adding the ``media`` definitions for all widgets that
