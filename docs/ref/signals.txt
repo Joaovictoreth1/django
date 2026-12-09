@@ -130,6 +130,10 @@ Arguments sent with this signal:
 This is sent at the beginning of a model's :meth:`~django.db.models.Model.save`
 method.
 
+Neither this signal nor :data:`post_save` is sent by
+:meth:`.QuerySet.update` or :meth:`.QuerySet.bulk_update`. Those methods update
+rows without calling the model's ``save()`` method.
+
 Arguments sent with this signal:
 
 ``sender``
