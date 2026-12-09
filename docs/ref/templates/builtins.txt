@@ -881,13 +881,16 @@ available to the included template:
 
 Loads a custom template tag set.
 
-For example, the following template would load all the tags and filters
-registered in ``somelibrary`` and ``otherlibrary`` located in package
-``package``:
+The arguments are registered library labels, not Python import paths. For
+example, if ``somelibrary`` and ``package.otherlibrary`` are registered labels,
+the following loads all their tags and filters:
 
 .. code-block:: html+django
 
     {% load somelibrary package.otherlibrary %}
+
+To load a module by a custom label, map that label to the module's dotted
+Python path using the ``libraries`` option of :class:`~django.template.Engine`.
 
 You can also selectively load individual filters or tags from a library, using
 the ``from`` argument. In this example, the template tags/filters named ``foo``
