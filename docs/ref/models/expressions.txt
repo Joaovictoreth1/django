@@ -498,6 +498,16 @@ The ``expressions`` positional arguments can include expressions, transforms of
 the model field, or the names of model fields. They will be converted to a
 string and used as the ``expressions`` placeholder within the ``template``.
 
+The :ref:`output_field <output-field>` argument tells Django how to interpret
+the aggregate result. To cast an aggregate result in SQL, wrap the aggregate
+in :class:`~django.db.models.functions.Cast`. For example, to cast the sum of
+an integer field to a floating-point value::
+
+    from django.db.models import FloatField, Sum
+    from django.db.models.functions import Cast
+
+    Sale.objects.aggregate(total=Cast(Sum("units"), FloatField()))
+
 The ``distinct`` argument determines whether or not the aggregate function
 should be invoked for each distinct value of ``expressions`` (or set of
 values, for multiple ``expressions``). The argument is only supported on
