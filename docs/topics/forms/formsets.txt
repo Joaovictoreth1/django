@@ -315,8 +315,14 @@ sure you understand what they do before doing so.
 --------------
 
 ``BaseFormSet`` provides an additional attribute ``empty_form`` which returns
-a form instance with a prefix of ``__prefix__`` for easier use in dynamic
-forms with JavaScript.
+a form instance whose prefix is the formset's prefix followed by
+``-__prefix__``. When adding a form with JavaScript, replace the placeholder
+with the new form's index.
+
+If your application nests formsets, replace only the placeholder for the
+formset you're adding to. For example, when adding parent form 0, change
+``parents-__prefix__-children-__prefix__-name`` to
+``parents-0-children-__prefix__-name``, leaving the child placeholder intact.
 
 .. _formsets-error-messages:
 
