@@ -210,6 +210,9 @@ The functions defined in this module share the following properties:
     It assumes middleware that's compatible with the old style of Django 1.9
     and earlier (having methods like ``process_request()``,
     ``process_exception()``, and ``process_response()``).
+    The decorator calls supported hooks directly; it does not call the
+    middleware instance's ``__call__()`` method. Middleware that implements its
+    behavior only in ``__call__()`` won't apply that behavior to the view.
 
 .. function:: decorator_from_middleware_with_args(middleware_class)
 
