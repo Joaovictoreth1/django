@@ -1110,6 +1110,13 @@ implementation details see :ref:`using-the-views`.
         :meth:`get_default_redirect_url` URL if the given ``GET`` parameter is
         passed.
 
+        Changing this attribute doesn't change the parameter sent by other
+        views.
+        :class:`~django.contrib.auth.views.PasswordChangeView` and
+        :class:`~django.contrib.auth.views.PasswordChangeDoneView` still send
+        the destination in the ``next`` parameter when redirecting an
+        unauthenticated user to the login page.
+
     .. attribute:: authentication_form
 
         A callable (typically a form class) to use for authentication. Defaults
