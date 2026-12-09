@@ -60,6 +60,18 @@ to register lookups on itself or its instances. The two prominent examples are
         registered on classes. ``lookup_name`` will be used for this lookup if
         provided, otherwise ``lookup.lookup_name`` will be used.
 
+        A transform registered on a field instance is also available when a
+        query follows a relationship to that field. For example, if
+        ``Task.employee`` is a foreign key to ``Employee``::
+
+            from django.db.models.functions import Length
+
+            Employee._meta.get_field("name").register_lookup(Length)
+            Task.objects.filter(employee__name__length=3)
+
+        This finds tasks whose employee's name has three characters. The
+        registration does not apply to other fields on ``Employee``.
+
     .. method:: get_lookup(lookup_name)
 
         Returns the :class:`Lookup` named ``lookup_name`` registered in the
