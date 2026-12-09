@@ -848,6 +848,11 @@ at the same level as the ``urlpatterns`` attribute. You have to pass the actual
 module, or a string reference to the module, to :func:`~django.urls.include`,
 not the list of ``urlpatterns`` itself.
 
+The URLconf's ``app_name`` defines the application namespace for its URLs.
+Django does not derive the namespace from the installed app's
+:attr:`~django.apps.AppConfig.name` or :attr:`~django.apps.AppConfig.label`.
+The values can differ.
+
 .. code-block:: python
     :caption: ``polls/urls.py``
 
