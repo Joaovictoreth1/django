@@ -867,6 +867,13 @@ subclass::
       For example if you have ``first_name`` as a model field and
       as a ``ModelAdmin`` attribute, the model field will be used.
 
+      If a ``ModelAdmin`` method has the same name as a reverse relation,
+      Django can display the method's return value but sort by the relation
+      instead of the method's :func:`~django.contrib.admin.display`
+      decorator's ``ordering`` argument. To use the specified ordering, give
+      the method a name that doesn't match the relation and use that name in
+      ``list_display``.
+
 
 .. attribute:: ModelAdmin.list_display_links
 
