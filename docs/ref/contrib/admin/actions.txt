@@ -242,6 +242,12 @@ selected object. If the confirmation submission exceeds
 response and no objects are deleted. To stay below the limit, select and delete
 objects in smaller batches.
 
+The admin's bound action form is not passed to the action. Binding another
+copy directly to ``request.POST`` can fail validation because the admin
+selects the submitted action and sets the available choices before validating
+its form. To collect and validate options specific to an action, use a
+separate form on an intermediate page.
+
 To provide an intermediary page, return an :class:`~django.http.HttpResponse`
 (or subclass) from your action. For example, you might write an export function
 that uses Django's :doc:`serialization functions </topics/serialization>` to
