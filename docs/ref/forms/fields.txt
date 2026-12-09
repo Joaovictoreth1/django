@@ -1610,6 +1610,13 @@ This will render the ``Pizza.topping`` select as:
     <option value="4" data-price="2.00">pineapple</option>
     </select>
 
+To disable an individual option in the browser, set
+``option["attrs"]["disabled"] = True`` in ``create_option()`` for that option.
+This only changes the widget's HTML. The field can still accept the option's
+value if it is submitted and the object is in the queryset. If the option
+must be rejected on submission, enforce that rule in
+:doc:`form validation </ref/forms/validation>`.
+
 For more advanced usage you may subclass ``ModelChoiceIterator`` in order to
 customize the yielded 2-tuple choices.
 
