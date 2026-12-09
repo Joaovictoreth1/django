@@ -1261,9 +1261,13 @@ Specifies the database for which to print the SQL. Defaults to ``default``.
 
 .. cli:: sqlmigrate app_label migration_name
 
-Prints the SQL for the named migration. This requires an active database
-connection, which it will use to resolve constraint names; this means you must
-generate the SQL against a copy of the database you wish to later apply it on.
+Prints the SQL for a single named migration, not for its dependencies or for
+all migrations in an app. Use :cli:`showmigrations` with the app label to find
+the migration names.
+
+This requires an active database connection, which it will use to resolve
+constraint names; this means you must generate the SQL against a copy of the
+database you wish to later apply it on.
 
 Note that ``sqlmigrate`` doesn't colorize its output.
 
