@@ -253,10 +253,9 @@ tables for those models.
 Controlling creation order for test databases
 ---------------------------------------------
 
-By default, Django will assume all databases depend on the ``default``
-database and therefore always create the ``default`` database first.
-However, no guarantees are made on the creation order of any other
-databases in your test setup.
+By default, each non-``default`` test database depends on ``default``, so
+Django creates ``default`` first when both are selected. The creation order
+of other test databases is not guaranteed.
 
 If your database configuration requires a specific creation order, you
 can specify the dependencies that exist using the :setting:`DEPENDENCIES
@@ -304,6 +303,13 @@ pair is not guaranteed), then ``hearts``, and finally ``spades``.
 If there are any circular dependencies in the :setting:`DEPENDENCIES
 <TEST_DEPENDENCIES>` definition, an
 :exc:`~django.core.exceptions.ImproperlyConfigured` exception will be raised.
+
+A dependency does not select a database for the test suite. If a dependency
+is missing from the tests' :attr:`~TransactionTestCase.databases` declarations,
+Django raises the same exception as for a circular dependency. For example,
+if your tests use only a non-``default`` alias that is independent of
+``default``, set that alias's ``TEST["DEPENDENCIES"]`` to ``[]`` to remove the
+implicit dependency.
 
 Advanced features of ``TransactionTestCase``
 ============================================
