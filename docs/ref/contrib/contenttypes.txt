@@ -376,6 +376,10 @@ remain set to their original values and the ``GenericForeignKey`` returns
     >>> guido.delete()
     >>> t.content_object  # returns None
 
+When Django needs to fetch the related object, it looks in the database from
+which the instance containing the generic foreign key was loaded. It doesn't
+fall back to another database if the object isn't found there.
+
 Due to the way :class:`~django.contrib.contenttypes.fields.GenericForeignKey`
 is implemented, you cannot use such fields directly with filters (``filter()``
 and ``exclude()``, for example) via the database API. Because a
