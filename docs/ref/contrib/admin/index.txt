@@ -2348,9 +2348,12 @@ The ``InlineModelAdmin`` class adds or customizes:
 
 .. attribute:: InlineModelAdmin.fk_name
 
-    The name of the foreign key on the model. In most cases this will be dealt
-    with automatically, but ``fk_name`` must be specified explicitly if there
-    are more than one foreign key to the same parent model.
+    The name of the field that links the inline to the parent model. The
+    :class:`~django.db.models.ForeignKey` or
+    :class:`~django.db.models.OneToOneField` must be defined on the inline model,
+    not on the parent model. Django detects this field automatically unless
+    the inline model has multiple such fields pointing to the same parent,
+    in which case you must specify ``fk_name``.
 
 .. attribute:: InlineModelAdmin.formset
 
