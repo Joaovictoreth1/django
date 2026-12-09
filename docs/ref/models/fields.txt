@@ -1118,6 +1118,18 @@ When you access a :class:`~django.db.models.FileField` on a model, you are
 given an instance of :class:`FieldFile` as a proxy for accessing the underlying
 file.
 
+A :class:`FieldFile` is false in a boolean context if it has no file name.
+Accessing :attr:`~FieldFile.url`, :attr:`~FieldFile.path`, or
+:attr:`~FieldFile.size`, or calling :meth:`~FieldFile.open`, raises
+:exc:`ValueError` in that case. For an optional file, check the field before
+accessing it::
+
+    if instance.photo:
+        photo_url = instance.photo.url
+
+This check tests the file name; it does not check whether the file exists in
+storage.
+
 The API of :class:`FieldFile` mirrors that of :class:`~django.core.files.File`,
 with one key difference: *The object wrapped by the class is not necessarily a
 wrapper around Python's built-in file object.* Instead, it is a wrapper around
