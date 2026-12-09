@@ -159,6 +159,13 @@ Attributes
         ``QuerySet``, to use a more efficient ``count()`` method when
         available.
 
+    For an unevaluated :class:`~django.db.models.query.QuerySet`, the count
+    is determined separately from fetching the page's objects. The count
+    query can still require joins or grouping, for example when the queryset
+    filters on an aggregate annotation. The paginator caches the count on
+    the instance, so using it to validate page numbers and calculate
+    :attr:`~Paginator.num_pages` doesn't repeat that query.
+
 .. attribute:: Paginator.num_pages
 
     The total number of pages.
