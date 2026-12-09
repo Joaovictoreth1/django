@@ -451,6 +451,10 @@ Use the ``django.test.Client`` class to make requests.
         and session data required to pass any login-based tests that may form
         part of a view.
 
+        This method doesn't send an HTTP request, so it doesn't run request
+        middleware. To test a login view or authentication that depends on
+        middleware, submit the login form to the view using :meth:`Client.post`.
+
         The format of the ``credentials`` argument depends on which
         :ref:`authentication backend <authentication-backends>` you're using
         (which is configured by your :setting:`AUTHENTICATION_BACKENDS`
