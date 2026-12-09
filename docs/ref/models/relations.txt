@@ -75,6 +75,12 @@ Related objects reference
         Using ``add()`` on a relation that already exists won't duplicate the
         relation, but it will still trigger signals.
 
+        On PostgreSQL, if you use a custom intermediary model with a uniqueness
+        constraint on the relationship, concurrent ``add()`` calls for the same
+        new relation can raise :exc:`~django.db.IntegrityError`. With an
+        automatically created intermediary model, Django ignores conflicts from
+        inserting the same relation.
+
         For many-to-many relationships ``add()`` accepts either model instances
         or field values, normally primary keys, as the ``*objs`` argument.
 
