@@ -226,10 +226,15 @@ would output:
         <td class="row2">...</td>
     </tr>
 
-You can use any number of values in a ``cycle`` tag, separated by spaces.
+To start a cycle, supply two or more values separated by spaces.
 Values enclosed in single quotes (``'``) or double quotes (``"``) are treated
 as string literals, while values without quotes are treated as template
 variables.
+
+With a single argument, ``cycle`` looks for a previously named cycle.
+For example, ``{% cycle colors %}`` doesn't iterate over a list in the
+``colors`` context variable. To cycle through a fixed set of items from the
+list, pass them individually: ``{% cycle colors.0 colors.1 colors.2 %}``.
 
 By default, when you use the ``as`` keyword with the cycle tag, the
 usage of ``{% cycle %}`` that initiates the cycle will itself produce
@@ -891,13 +896,16 @@ available to the included template:
 
 Loads a custom template tag set.
 
-For example, the following template would load all the tags and filters
-registered in ``somelibrary`` and ``otherlibrary`` located in package
-``package``:
+The arguments are registered library labels, not Python import paths. For
+example, if ``somelibrary`` and ``package.otherlibrary`` are registered labels,
+the following loads all their tags and filters:
 
 .. code-block:: html+django
 
     {% load somelibrary package.otherlibrary %}
+
+To load a module by a custom label, map that label to the module's dotted
+Python path using the ``libraries`` option of :class:`~django.template.Engine`.
 
 You can also selectively load individual filters or tags from a library, using
 the ``from`` argument. In this example, the template tags/filters named ``foo``
