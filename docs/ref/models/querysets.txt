@@ -559,6 +559,13 @@ normal ``distinct()`` call, the database compares *each* field in each row when
 determining which rows are distinct. For a ``distinct()`` call with specified
 field names, the database will only compare the specified field names.
 
+With plain ``distinct()``, PostgreSQL raises an error if a selected column has
+a type without an equality operator, such as the native ``point`` type used by
+a custom model field. If that field isn't needed in the query, you can exclude
+it from the selected columns with :meth:`defer` and avoid ordering by it.
+Alternatively, if you only need uniqueness by particular fields, pass them to
+``distinct()`` to compare just those fields.
+
 .. note::
     When you specify field names, you *must* provide an ``order_by()`` in the
     ``QuerySet``, and the fields in ``order_by()`` must start with the fields
