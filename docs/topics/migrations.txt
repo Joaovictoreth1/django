@@ -439,8 +439,13 @@ development branches are joined. While editing migration dependencies, you can
 inadvertently create an inconsistent history state where a migration has been
 applied but some of its dependencies haven't. This is a strong indication that
 the dependencies are incorrect, so Django will refuse to run migrations or make
-new migrations until it's fixed. When using multiple databases, you can use the
-:meth:`allow_migrate` method of :ref:`database routers
+new migrations until it's fixed. The :option:`migrate --fake-initial` option
+doesn't bypass this check. If an initial migration is an unrecorded dependency
+of an applied migration, the command stops even if the initial migration's
+tables already exist.
+
+When using multiple databases, you can use the :meth:`allow_migrate` method of
+:ref:`database routers
 <topics-db-multi-db-routing>` to control which databases
 :cli:`makemigrations` checks for consistent history.
 
