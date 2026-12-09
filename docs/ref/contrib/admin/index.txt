@@ -1217,6 +1217,12 @@ subclass::
                     ((line,) for line in instance.get_full_address()),
                 ) or mark_safe("<span class='errors'>I can't determine this address.</span>")
 
+    A read-only :class:`~django.db.models.ManyToManyField` displays related
+    objects as a comma-separated list. To display each related object on a
+    separate line, list a method in ``readonly_fields`` instead of the field
+    itself. For a saved object, the method can return the related objects'
+    string representations joined with ``"\n"``.
+
 .. attribute:: ModelAdmin.save_as
 
     Set ``save_as`` to enable a "save as new" feature on admin change forms.
