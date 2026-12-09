@@ -1176,6 +1176,10 @@ subclass::
 
     .. image:: _images/raw_id_fields.png
 
+    If the related model is registered on the same admin site, the lookup
+    opens that model's change list. With the default permission checks, users
+    need view or change permission for the related model to open the lookup.
+
 .. attribute:: ModelAdmin.readonly_fields
 
     By default the admin shows all fields as editable. Any fields in this
