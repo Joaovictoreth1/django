@@ -190,8 +190,11 @@ Arguments sent with this signal:
 .. data:: django.db.models.signals.pre_delete
    :module:
 
-Sent at the beginning of a model's :meth:`~django.db.models.Model.delete`
-method and a queryset's :meth:`~django.db.models.query.QuerySet.delete` method.
+Sent by :meth:`~django.db.models.Model.delete` and
+:meth:`~django.db.models.query.QuerySet.delete` after Django collects related
+objects, but before it deletes the instance. If a related object prevents
+deletion because :attr:`~django.db.models.ForeignKey.on_delete` is set to
+``PROTECT``, Django raises ``ProtectedError`` before sending this signal.
 
 Arguments sent with this signal:
 
