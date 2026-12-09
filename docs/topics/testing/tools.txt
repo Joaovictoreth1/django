@@ -1302,6 +1302,11 @@ By default, fixtures are only loaded into the ``default`` database. If you are
 using multiple databases and set :attr:`TransactionTestCase.databases`,
 fixtures will be loaded into all specified databases.
 
+Increasing the :cli:`test` command's :option:`--verbosity` doesn't show progress
+messages for fixtures loaded automatically by test cases. Fixture loading
+errors are still reported. To see the progress messages, run :cli:`loaddata`
+with ``--verbosity 2`` against a disposable database.
+
 URLconf configuration
 ---------------------
 
