@@ -308,6 +308,9 @@ flatpage: in the admin, a collapsed fieldset titled "Advanced options"
 you're creating a flatpage via the Python API you can set the template name as
 the field ``template_name`` on the ``FlatPage`` object.
 
+Choosing a custom template does not change the model used by the built-in view.
+It still looks up the page using ``FlatPage``.
+
 Creating the :file:`flatpages/default.html` template is your responsibility;
 in your template directory, create a :file:`flatpages` directory containing a
 file :file:`default.html`.
