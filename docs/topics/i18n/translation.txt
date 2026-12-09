@@ -734,7 +734,9 @@ When you use both the pluralization feature and bind values to local variables
 in addition to the counter value, keep in mind that the ``blocktranslate``
 construct is internally converted to an ``ngettext`` call. This means the
 same :ref:`notes regarding ngettext variables <pluralization-var-notes>`
-apply.
+apply. A variable bound with ``with`` has the same value in both forms. In the
+example above, ``amount`` comes from ``article.price`` regardless of which plural
+form is selected.
 
 Reverse URL lookups cannot be carried out within the ``blocktranslate`` and
 should be retrieved (and stored) beforehand:
