@@ -1766,12 +1766,11 @@ like a partial or multiple column index.
 Database Representation
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Behind the scenes, Django appends ``"_id"`` to the field name to create its
-database column name. In the above example, the database table for the ``Car``
-model will have a ``manufacturer_id`` column. You can change this explicitly by
-specifying :attr:`~Field.db_column`, however, your code should never have to
-deal with the database column name (unless you write custom SQL). You'll always
-deal with the field names of your model object.
+Django appends ``"_id"`` to the field name to name the model attribute that
+stores the related object's key. In the example above, this attribute is
+``car.manufacturer_id``. By default, the database column has the same name.
+Setting :attr:`~Field.db_column` changes only the column name, not the Python
+attribute name. This also applies to :class:`OneToOneField`.
 
 .. _foreign-key-arguments:
 
