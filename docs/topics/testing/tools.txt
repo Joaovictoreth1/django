@@ -1328,6 +1328,11 @@ Django sets up a test database corresponding to every database that is
 defined in the :setting:`DATABASES` definition in your settings and referred to
 by at least one test through ``databases``.
 
+The ``databases`` attribute selects database aliases, not which apps' tables
+are created on each alias. If you use :setting:`DATABASE_ROUTERS`, test
+database setup respects the routers' :meth:`allow_migrate`
+decisions, just as :cli:`migrate` does.
+
 However, a big part of the time taken to run a Django ``TestCase`` is consumed
 by the call to ``flush`` that ensures that you have a clean database at the
 end of each test run. If you have multiple databases, multiple flushes are
