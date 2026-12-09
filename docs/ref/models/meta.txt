@@ -31,6 +31,10 @@ Retrieving a single field instance of a model by name
 
     Returns the field instance given a name of a field.
 
+    For field metadata, use ``Model._meta.get_field("field_name")`` rather
+    than accessing ``Model.field_name`` directly. The class attribute may
+    return a descriptor instead of the field instance.
+
     ``field_name`` can be the name of a field on the model, a field on an
     abstract or inherited model, or a field defined on another model that
     points to the model. In the latter case, the ``field_name`` will be (in
