@@ -227,7 +227,7 @@ def _editable_field_html(bound_field, choice_cache):
     if (
         query.where
         or query.annotations
-        or query.extra
+        or query.extra_tables
         or query.combinator
         or query.is_sliced
         or query.select_for_update

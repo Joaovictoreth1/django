@@ -507,6 +507,13 @@ class ChangeListTests(TestCase):
             other = jazz if row.form.instance.genre_id == rock.pk else rock
             self.assertNotIn(f'<option value="{other.pk}"', "".join(row))
 
+        for form in cl.formset.forms:
+            form.fields["genre"].queryset = Genre.objects.extra(
+                tables=[Genre._meta.db_table]
+            )
+        with self.assertNumQueries(2):
+            result_list(cl)
+
     def test_date_hierarchy_out_of_range(self):
         """
         An out-of-range year in a date_hierarchy lookup raises
