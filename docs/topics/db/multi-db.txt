@@ -731,6 +731,11 @@ alias::
     with connections["my_db_alias"].cursor() as cursor:
         ...
 
+Obtaining a cursor directly does not use database routers.
+``django.db.connection.cursor()`` uses the ``default`` alias. If the
+``default`` entry is empty, use ``django.db.connections`` with an explicitly
+configured alias instead.
+
 Limitations of multiple databases
 =================================
 
