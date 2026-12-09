@@ -91,6 +91,10 @@ OK. Django quotes column and table names behind the scenes.
    backends; except for Oracle, however, the quotes have no effect. See the
    :ref:`Oracle notes <oracle-notes>` for more details.
 
+   For a ``db_table`` value of ``MY_TABLE@MY_DBLINK``, the Oracle backend
+   generates ``FROM "MY_TABLE@MY_DBLINK"``, quoting the whole value as one
+   identifier.
+
 ``db_table_comment``
 --------------------
 
