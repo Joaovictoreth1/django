@@ -1661,6 +1661,10 @@ default templates used by the :class:`ModelAdmin` views:
     being edited (or ``None`` on an add form) and is expected to return a list
     of fields, as described above in the :attr:`ModelAdmin.fields` section.
 
+    If :attr:`ModelAdmin.fields` isn't set, the default implementation uses
+    the fields defined on the form class and the read-only fields. It doesn't
+    include fields added only in the form's ``__init__()`` method.
+
 .. method:: ModelAdmin.get_fieldsets(request, obj=None)
 
     The ``get_fieldsets`` method is given the ``HttpRequest`` and the ``obj``

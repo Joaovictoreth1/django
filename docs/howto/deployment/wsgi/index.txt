@@ -86,3 +86,9 @@ object. For instance you could add these lines at the bottom of
 You could also replace the Django WSGI application with a custom WSGI
 application that later delegates to the Django WSGI application, if you want
 to combine a Django application with a WSGI application of another framework.
+
+When Django's WSGI application converts an unhandled view exception into a
+500 response, it passes only the status and headers to ``start_response()``.
+To capture the exception details, configure the
+:ref:`django.request logger <django-request-logger>` rather than relying on
+the optional ``exc_info`` argument to ``start_response()``.
