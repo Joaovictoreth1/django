@@ -277,6 +277,36 @@ transform do not change. For example:
     at the database level and cannot be supported in a logical, consistent
     fashion by Django.
 
+Updating an array in the database
+---------------------------------
+
+To append an element without loading the array into Python, call PostgreSQL's
+``array_append`` function with a :class:`~django.db.models.Func` expression
+in :meth:`~django.db.models.query.QuerySet.update`. For example, given an
+existing ``schedule`` instance, append a date only if it isn't already
+present::
+
+    from datetime import date
+
+    from django.contrib.postgres.fields import ArrayField
+    from django.db import models
+    from django.db.models import F, Func, Value
+
+
+    class Schedule(models.Model):
+        dates = ArrayField(models.DateField(), default=list)
+
+
+    day = date(2026, 1, 2)
+    Schedule.objects.filter(pk=schedule.pk).exclude(dates__contains=[day]).update(
+        dates=Func(
+            F("dates"),
+            Value(day),
+            function="array_append",
+            output_field=ArrayField(models.DateField()),
+        ),
+    )
+
 ``HStoreField``
 ===============
 
