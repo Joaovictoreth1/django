@@ -420,9 +420,10 @@ Argument        Value
 .. data:: django.db.models.signals.class_prepared
    :module:
 
-Sent whenever a model class has been "prepared" -- that is, once a model has
-been defined and registered with Django's model system. Django uses this
-signal internally; it's not generally used in third-party applications.
+Sent after a concrete or proxy model class has been prepared, but before it is
+registered in the app registry. This signal is not sent for abstract models.
+Django uses this signal internally; it's not generally used in third-party
+applications.
 
 Since this signal is sent during the app registry population process, and
 :meth:`AppConfig.ready() <django.apps.AppConfig.ready>` runs after the app
