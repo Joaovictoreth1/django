@@ -45,8 +45,11 @@ it's set to ``<project_name>.wsgi.application``, which points to the
 Configuring the settings module
 ===============================
 
-When the WSGI server loads your application, Django needs to import the
-settings module — that's where your entire application is defined.
+The default :file:`wsgi.py` calls ``get_wsgi_application()`` when the WSGI server
+loads the module. This initializes Django and imports the settings module
+before the application callable handles its first request. Set
+:envvar:`DJANGO_SETTINGS_MODULE` before calling ``get_wsgi_application()``, not
+when handling a request.
 
 Django uses the :envvar:`DJANGO_SETTINGS_MODULE` environment variable to
 locate the appropriate settings module. It must contain the dotted path to the
