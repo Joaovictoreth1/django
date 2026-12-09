@@ -360,3 +360,28 @@ returns ``None``.
 
 The ``receiver`` argument indicates the registered receiver to disconnect. It
 may be ``None`` if ``dispatch_uid`` is used to identify the receiver.
+
+Testing signals
+===============
+
+To check that an operation sends a signal, connect a receiver that records its
+arguments. Register :meth:`~unittest.TestCase.addCleanup` to disconnect the
+receiver even if the test fails. For example, using ``pizza_done`` and
+``PizzaStore`` from above::
+
+    from django.test import SimpleTestCase
+
+
+    class PizzaStoreTests(SimpleTestCase):
+        def test_send_pizza_sends_signal(self):
+            calls = []
+
+            def record_pizza(sender, **kwargs):
+                calls.append((kwargs["toppings"], kwargs["size"]))
+
+            pizza_done.connect(record_pizza, sender=PizzaStore, weak=False)
+            self.addCleanup(pizza_done.disconnect, record_pizza, sender=PizzaStore)
+
+            PizzaStore().send_pizza(toppings=["mushrooms"], size="large")
+
+            self.assertEqual(calls, [(["mushrooms"], "large")])
