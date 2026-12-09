@@ -219,6 +219,11 @@ As we can see, ``formset.errors`` is a list whose entries correspond to the
 forms in the formset. Validation was performed for each of the two forms, and
 the expected error message appears for the second item.
 
+The formset's ``cleaned_data`` is available only if the formset is valid. After
+validation, you can still inspect the individual forms' ``cleaned_data`` through
+``formset.forms``. In this example, ``formset.forms[0].cleaned_data`` contains the
+first article's title and publication date, even though the formset is invalid.
+
 Just like when using a normal ``Form``, each field in a formset's forms may
 include HTML attributes such as ``maxlength`` for browser validation. However,
 form fields of formsets won't include the ``required`` attribute as that
