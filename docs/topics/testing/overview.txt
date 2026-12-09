@@ -154,6 +154,11 @@ The test database
 Tests that require a database (namely, model tests) will not use your "real"
 (production) database. Separate, blank databases are created for the tests.
 
+With the default migration settings, run :cli:`makemigrations` for a new app
+created with :cli:`startapp` before running tests that use its models. The test
+runner applies existing migrations but doesn't generate them. Without an
+initial migration, the models' tables won't be created in the test database.
+
 Regardless of whether the tests pass or fail, the test databases are destroyed
 when all the tests have been executed.
 
