@@ -79,6 +79,10 @@ Single object mixins
         :attr:`slug_url_kwarg` argument, and performs a slug lookup using the
         :attr:`slug_field`.
 
+        The default implementation requires a primary key or slug in the URL,
+        even if the queryset contains only one object. To select an object
+        without either URL argument, override ``get_object()``.
+
         When :attr:`query_pk_and_slug` is ``True``, ``get_object()`` will
         perform its lookup using both the primary key and the slug.
 
