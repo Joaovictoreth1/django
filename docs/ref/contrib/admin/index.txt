@@ -244,9 +244,11 @@ subclass::
 
     .. note::
 
-        ``date_hierarchy`` uses :meth:`QuerySet.datetimes()
-        <django.db.models.query.QuerySet.datetimes>` internally. Please refer
-        to its documentation for some caveats when time zone support is
+        To find the available periods, ``date_hierarchy`` uses
+        :meth:`QuerySet.dates() <django.db.models.query.QuerySet.dates>` for
+        ``DateField`` and :meth:`QuerySet.datetimes()
+        <django.db.models.query.QuerySet.datetimes>` for ``DateTimeField``.
+        See the latter's documentation for caveats when time zone support is
         enabled (:setting:`USE_TZ = True <USE_TZ>`).
 
 .. attribute:: ModelAdmin.empty_value_display
