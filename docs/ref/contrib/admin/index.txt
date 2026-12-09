@@ -1337,6 +1337,10 @@ subclass::
     a full count on the table which can be expensive if the table contains a
     large number of rows.
 
+    Setting this option to ``False`` skips the separate full count, but the
+    default :attr:`ModelAdmin.paginator` still counts the results that match
+    the current filters.
+
 .. attribute:: ModelAdmin.sortable_by
 
     By default, the change list page allows sorting by all model fields (and
