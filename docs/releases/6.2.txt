@@ -559,6 +559,11 @@ Models
   ``ValidationError`` instead of being silently accepted, and surrounding
   whitespace is stripped.
 
+* To facilitate the deprecation of
+  :meth:`~django.db.models.query.QuerySet.extra`, using the same alias in
+  ``extra()`` and :meth:`~django.db.models.query.QuerySet.annotate` raises a
+  :class:`~django.core.exceptions.FieldError`.
+
 Requests and responses
 ----------------------
 
@@ -684,6 +689,20 @@ Validators
 * The undocumented ``EmailValidator.validate_domain_part()`` method is
   deprecated in favor of the new
   :meth:`~django.core.validators.EmailValidator.validate_domain` method.
+
+Models
+------
+
+* After a long period of consideration the ``select``, ``select_params``,
+  ``where``, ``params``, and ``order_by`` parameters of the
+  :meth:`~django.db.models.query.QuerySet.extra` method are
+  deprecated in favor of :meth:`~django.db.models.query.QuerySet.annotate`,
+  :meth:`~django.db.models.query.QuerySet.filter`, and
+  :meth:`~django.db.models.query.QuerySet.order_by` calls with
+  :class:`~django.db.models.expressions.RawSQL` instances. The ``tables``
+  parameter remains supported for now. Refer to
+  :meth:`~django.db.models.query.QuerySet.extra` admonition and the
+  associated deprecation warning messages for further guidance.
 
 Miscellaneous
 -------------
