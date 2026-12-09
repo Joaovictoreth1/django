@@ -133,6 +133,10 @@ migration operation cannot change the SRID of an existing geometry field.
 
 __ https://en.wikipedia.org/wiki/WGS84
 
+On MySQL, Django stores geometry literals with SRID ``0``. If the field has a
+positive SRID, Django assigns that SRID to geometries read through the ORM,
+even though they are stored with SRID ``0``.
+
 .. _selecting-an-srid:
 
 Selecting an SRID
