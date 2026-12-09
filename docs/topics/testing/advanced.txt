@@ -241,6 +241,13 @@ two databases. As this depends on transactions, the tests must use
 :class:`~django.test.TransactionTestCase` instead of
 :class:`~django.test.TestCase`.
 
+When creating the test database, Django runs migrations on the target alias
+(``default`` in this example), not on the mirror alias (``replica``). If you
+use :setting:`DATABASE_ROUTERS`, make sure the router's ``allow_migrate()``
+method permits the models your tests need on the target alias in your test
+configuration. Allowing migrations only on the mirror alias won't create the
+tables for those models.
+
 .. _topics-testing-creation-dependencies:
 
 Controlling creation order for test databases
