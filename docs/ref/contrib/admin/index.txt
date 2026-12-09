@@ -3265,9 +3265,14 @@ Templates can override or extend base admin templates as described in
 
 .. method:: AdminSite.get_model_admin(model)
 
-    Returns an admin class for the given model class. Raises
+    Returns the :class:`ModelAdmin` instance registered with this site for the
+    given model class. Raises
     ``django.contrib.admin.exceptions.NotRegistered`` if a model isn't
     registered.
+
+    To consult a registered admin's permission hooks from outside the admin,
+    call the appropriate method on the returned instance, such as
+    :meth:`ModelAdmin.has_view_permission`.
 
 .. method:: AdminSite.get_log_entries(request)
 
