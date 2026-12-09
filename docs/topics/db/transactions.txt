@@ -68,8 +68,8 @@ Note that only the execution of your view is enclosed in the transactions.
 Middleware runs outside of the transaction, and so does the rendering of
 template responses.
 
-When :setting:`ATOMIC_REQUESTS <DATABASE-ATOMIC_REQUESTS>` is enabled, it's
-still possible to prevent views from running in a transaction.
+When :setting:`ATOMIC_REQUESTS <DATABASE-ATOMIC_REQUESTS>` is enabled, you
+can opt individual views out of the automatic transaction.
 
 .. function:: non_atomic_requests(using=None)
 
@@ -88,7 +88,9 @@ still possible to prevent views from running in a transaction.
         def my_other_view(request):
             do_stuff_on_the_other_database()
 
-    It only works if it's applied to the view itself.
+    It only works if it's applied to the view itself. It doesn't affect
+    explicit :func:`atomic` blocks, including one that wraps the view call
+    in middleware.
 
 Controlling transactions explicitly
 -----------------------------------
