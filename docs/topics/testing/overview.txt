@@ -386,8 +386,13 @@ Preserving the test database
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The :option:`test --keepdb` option preserves the test database between test
-runs. It skips the create and destroy actions which can greatly decrease the
-time to run tests.
+runs, which can greatly decrease the time to run tests.
+
+On PostgreSQL and SQLite, it can also reuse an existing test database that
+has no tables. To use a specific database, set :setting:`TEST['NAME'] <TEST_NAME>`
+to its database name (PostgreSQL) or file path (SQLite). Django applies
+migrations before running the tests and leaves the migrated database in place
+afterward.
 
 Avoiding disk access for media files
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
