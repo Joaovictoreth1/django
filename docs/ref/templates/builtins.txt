@@ -915,6 +915,12 @@ and ``bar`` will be loaded from ``somelibrary``:
 
     {% load foo bar from somelibrary %}
 
+Loading a library does not prefix its tag or filter names with the library
+name. If two libraries provide a tag or filter with the same name, the
+last loaded definition is used for subsequent occurrences in the template.
+Use the ``from`` form to load only the names you need and avoid replacing
+unrelated tags or filters.
+
 See :doc:`Custom tag and filter libraries </howto/custom-template-tags>` for
 more information.
 
