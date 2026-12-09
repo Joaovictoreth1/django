@@ -294,6 +294,31 @@ The model's ``clean()`` method will be called before any uniqueness or
 constraint checks are made. See :ref:`Validating objects <validating-objects>`
 for more information on the model's ``clean()`` hook.
 
+To validate submitted values for a many-to-many field, use the form's
+``clean_<fieldname>()`` method rather than reading the relation in the model's
+``clean()`` method. The submitted selection hasn't been saved during model
+validation, and a new instance without a primary key can't use its many-to-many
+manager. For example, to limit the ``BookForm`` above to three authors::
+
+    from django.core.exceptions import ValidationError
+    from django.forms import ModelForm
+
+    from .models import Book
+
+
+    class BookForm(ModelForm):
+        class Meta:
+            model = Book
+            fields = ["name", "authors"]
+
+        def clean_authors(self):
+            authors = self.cleaned_data["authors"]
+            if len(authors) > 3:
+                raise ValidationError("Select at most three authors.")
+            return authors
+
+This check applies only to submissions through this form.
+
 .. _considerations-regarding-model-errormessages:
 
 Considerations regarding model's ``error_messages``
