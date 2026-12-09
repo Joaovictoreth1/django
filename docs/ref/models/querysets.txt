@@ -1364,11 +1364,12 @@ tree of objects that are returned. This will normally happen with foreign key
 relationships. Typically this behavior will not be a problem, and will in fact
 save both memory and CPU time.
 
-While ``prefetch_related`` supports prefetching ``GenericForeignKey``
-relationships, the number of queries will depend on the data. Since a
-``GenericForeignKey`` can reference data in multiple tables, one query per
-table referenced is needed, rather than one query for all the items. There
-could be additional queries on the ``ContentType`` table if the relevant rows
+When prefetching ``GenericForeignKey`` relationships, Django fetches the
+related objects with one query per content type referenced. With
+:attr:`~django.contrib.contenttypes.fields.GenericForeignKey.for_concrete_model`
+set to ``False``, references to a concrete model and its proxy use different
+content types, so Django queries their shared table separately for each.
+There may also be queries on the ``ContentType`` table if the relevant rows
 have not already been fetched.
 
 ``prefetch_related`` in most cases will be implemented using an SQL query that
