@@ -1276,6 +1276,10 @@ a particular author, you could do this:
     >>> author = Author.objects.get(name="Mike Royko")
     >>> formset = BookFormSet(instance=author)
 
+If you pass a ``queryset`` for a saved parent, don't slice it. The inline
+formset still filters that queryset by the parent, and filtering a sliced
+queryset raises a ``TypeError``.
+
 ``BookFormSet``'s :ref:`prefix <formset-prefix>` is ``'book_set'``
 (``<model name>_set`` ). If ``Book``'s ``ForeignKey`` to ``Author`` has a
 :attr:`~django.db.models.ForeignKey.related_name`, that's used instead.
