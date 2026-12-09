@@ -2271,7 +2271,6 @@ class FTimeDeltaTests(TestCase):
                 self.assertEqual(annotated, experiment.estimated_time)
                 self.assertEqual(experiment.estimated_time, expected)
 
-    @unittest.skipUnless(connection.vendor == "mysql", "MySQL unsigned multiplication")
     def test_negative_duration_multiply_by_positive_integer_field(self):
         employee = Employee.objects.create(firstname="Test", lastname="Employee")
         company = Company.objects.create(
