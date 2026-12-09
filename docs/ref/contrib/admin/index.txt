@@ -2463,6 +2463,11 @@ The ``InlineModelAdmin`` class adds or customizes:
     Specifies whether or not inline objects can be deleted in the inline.
     Defaults to ``True``.
 
+    Deleting an inline object follows the usual
+    :attr:`~django.db.models.ForeignKey.on_delete` rules. If the parent object
+    has a foreign key to the inline object with :attr:`~django.db.models.CASCADE`,
+    deleting the inline object also deletes the parent object.
+
 .. attribute:: InlineModelAdmin.show_change_link
 
     Specifies whether or not inline objects that can be changed in the
