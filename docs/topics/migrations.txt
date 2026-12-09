@@ -289,6 +289,13 @@ constraint. If this didn't happen, the migration would try to create the
 ``ForeignKey`` column without the table it's referencing existing and your
 database would throw an error.
 
+You may need to add a dependency by hand when removing a model that other
+apps used to reference. For example, if a migration in ``books`` removes a
+``ForeignKey`` to ``authors.Author``, add that migration to the ``dependencies``
+of the migration that deletes ``Author``. This ensures that the deletion runs
+after removing those references, including when applying the full migration
+history to an empty database.
+
 This dependency behavior affects most migration operations where you
 restrict to a single app. Restricting to a single app (either in
 ``makemigrations`` or ``migrate``) is a best-efforts promise, and not
