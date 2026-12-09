@@ -854,30 +854,19 @@ class DurationExpression(CombinedExpression):
             )
             for side in (self.lhs, self.rhs)
         ):
-            from django.db.models.functions import Cast
-
-            lhs, rhs = self.lhs, self.rhs
             if self.connector == self.DIV and isinstance(
-                lhs._output_field_or_none, fields.DurationField
+                self.lhs._output_field_or_none, fields.DurationField
             ):
+                from django.db.models.functions import Cast
+
                 # MySQL bases division precision on the dividend's scale.
-                lhs = Cast(lhs, fields.DecimalField(max_digits=65, decimal_places=30))
-            if self.connector == self.MUL:
-                positive_fields = (
-                    fields.PositiveSmallIntegerField,
-                    fields.PositiveIntegerField,
-                    fields.PositiveBigIntegerField,
+                lhs = Cast(
+                    self.lhs, fields.DecimalField(max_digits=65, decimal_places=30)
                 )
-                # An unsigned operand would make a negative product overflow.
-                signed_decimal = fields.DecimalField(max_digits=20, decimal_places=0)
-                if isinstance(lhs._output_field_or_none, positive_fields):
-                    lhs = Cast(lhs, signed_decimal)
-                if isinstance(rhs._output_field_or_none, positive_fields):
-                    rhs = Cast(rhs, signed_decimal)
-            sql, params = CombinedExpression(lhs, self.connector, rhs).as_sql(
-                compiler, connection
-            )
-            return f"ROUND({sql})", params
+                return CombinedExpression(lhs, self.connector, self.rhs).as_sql(
+                    compiler, connection
+                )
+            return super().as_sql(compiler, connection)
         return self.as_sql(compiler, connection)
 
     def as_sqlite(self, compiler, connection, **extra_context):
