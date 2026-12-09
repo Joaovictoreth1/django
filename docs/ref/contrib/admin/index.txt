@@ -2985,6 +2985,12 @@ and 500 pages.
     question and giving it a different name. That way you can use it
     selectively.
 
+    To customize the results table for a model, override
+    ``admin/<app_label>/<model_name>/change_list_results.html``. The
+    ``{% result_list cl %}`` tag supplies variables such as ``result_headers``
+    and ``results`` to that template. Those variables are not supplied to the
+    surrounding ``result_list`` block in ``change_list.html``.
+
 Root and login templates
 ------------------------
 
