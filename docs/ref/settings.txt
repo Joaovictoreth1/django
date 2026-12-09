@@ -1154,6 +1154,12 @@ template filter.
 
 The locale-dictated format has higher precedence and will be applied instead.
 
+The admin's JavaScript calendar uses only the first input format for the
+active locale when writing a date into the field. It does not try the remaining
+formats, and it does not support all of Python's directives. When customizing
+the formats for use with this widget, put a compatible format such as
+``"%Y-%m-%d"`` first.
+
 See also :setting:`DATETIME_INPUT_FORMATS` and :setting:`TIME_INPUT_FORMATS`.
 
 .. setting:: DATETIME_FORMAT
