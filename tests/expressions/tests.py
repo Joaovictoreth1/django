@@ -2248,6 +2248,46 @@ class FTimeDeltaTests(TestCase):
                     expected,
                 )
 
+    @unittest.skipUnless(connection.vendor == "mysql", "MySQL duration rounding")
+    def test_durationfield_divide_rounding(self):
+        experiment = Experiment.objects.first()
+        experiments = Experiment.objects.filter(pk=experiment.pk)
+        divided = ExpressionWrapper(F("estimated_time") / 2, DurationField())
+        for microseconds, rounded in (
+            (1, 1),
+            (3, 2),
+            (5, 3),
+            (-1, -1),
+            (-3, -2),
+            (-5, -3),
+        ):
+            with self.subTest(microseconds=microseconds):
+                duration = datetime.timedelta(microseconds=microseconds)
+                expected = datetime.timedelta(microseconds=rounded)
+                experiments.update(estimated_time=duration)
+                annotated = experiments.annotate(divided=divided).get().divided
+                experiments.update(estimated_time=divided)
+                experiment.refresh_from_db()
+                self.assertEqual(annotated, experiment.estimated_time)
+                self.assertEqual(experiment.estimated_time, expected)
+
+    def test_negative_duration_multiply_by_positive_integer_field(self):
+        employee = Employee.objects.create(firstname="Test", lastname="Employee")
+        company = Company.objects.create(
+            name="Test", num_employees=2, num_chairs=2, ceo=employee
+        )
+        duration = datetime.timedelta(microseconds=-1)
+        for product in (F("num_employees") * duration, duration * F("num_employees")):
+            with self.subTest(product=product):
+                result = (
+                    Company.objects.annotate(
+                        duration=ExpressionWrapper(product, DurationField())
+                    )
+                    .get(pk=company.pk)
+                    .duration
+                )
+                self.assertEqual(result, 2 * duration)
+
     def test_datetime_plus_scaled_duration(self):
         duration = ExpressionWrapper(F("estimated_time") * 2, DurationField())
         experiments = Experiment.objects.annotate(shifted=F("start") + duration)
