@@ -1921,6 +1921,10 @@ The possible values for :attr:`~ForeignKey.on_delete` are found in
     instances that have ``is_staff=True``. This may be helpful in the Django
     admin.
 
+    In the admin, the add-related-object popup can temporarily select a new
+    object that doesn't match ``limit_choices_to``. The parent form still
+    applies the restriction and rejects that choice when submitted.
+
     The callable form can be helpful, for instance, when used in conjunction
     with the Python ``datetime`` module to limit selections by date range. For
     example::
