@@ -101,9 +101,12 @@ An authentication backend is a class that implements two required methods:
 a set of optional permission related :ref:`authorization methods
 <authorization_methods>`.
 
-The ``get_user`` method takes a ``user_id`` -- which could be a username,
-database ID or whatever, but has to be the primary key of your user object --
-and returns a user object or ``None``.
+The ``get_user`` method takes the primary key of a user object and returns
+that object or ``None``. :func:`~django.contrib.auth.login` stores the user's
+primary key in the session. When Django retrieves the user from the session,
+it passes that primary key to the backend's ``get_user()`` method. This is
+not necessarily the same as the credential used to authenticate the user,
+such as a username or email address.
 
 The ``authenticate`` method takes a ``request`` argument and credentials as
 keyword arguments. Most of the time, it'll look like this::
