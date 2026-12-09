@@ -599,7 +599,11 @@ solution is to use ``db_manager()``, like this::
     User.objects.db_manager("new_users").create_user(...)
 
 ``db_manager()`` returns a copy of the manager bound to the database you
-specify.
+specify. To select a database for an operation without changing the model's
+manager configuration, call ``db_manager()`` on the manager when you perform the
+operation, as shown above. If you assign the copy as a manager on the model
+class instead, Django can select it as the model's
+:attr:`~django.db.models.Model._default_manager`.
 
 Using ``get_queryset()`` with multiple databases
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
