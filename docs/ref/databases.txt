@@ -1067,6 +1067,11 @@ permissions like so:
 Connecting to the database
 --------------------------
 
+When opening an Oracle connection, Django issues ``ALTER SESSION`` statements
+to set ``NLS_TERRITORY``, ``NLS_DATE_FORMAT``, and ``NLS_TIMESTAMP_FORMAT``
+before sending the :data:`~django.db.backends.signals.connection_created`
+signal.
+
 To connect using the service name of your Oracle database, your ``settings.py``
 file should look something like this::
 
