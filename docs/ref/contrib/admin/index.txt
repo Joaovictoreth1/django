@@ -1427,6 +1427,10 @@ default templates used by the :class:`ModelAdmin` views:
     for displaying a confirmation page when deleting one or more objects. See
     the :doc:`actions documentation</ref/contrib/admin/actions>`.
 
+    The built-in action doesn't call :meth:`delete_view`, so ``extra_context``
+    passed to that view doesn't affect the action's confirmation page. For
+    context shared across the admin site, override :meth:`AdminSite.each_context`.
+
 .. attribute:: ModelAdmin.delete_confirmation_max_display
 
     .. versionadded:: 6.1
