@@ -663,6 +663,11 @@ If you are using :cli:`dumpdata` to generate serialized data, use the
 :option:`dumpdata --natural-foreign` and :option:`dumpdata --natural-primary`
 command line flags to generate natural keys.
 
+For a :class:`~django.contrib.contenttypes.fields.GenericForeignKey`, natural
+foreign keys can identify the content type, but the object ID is serialized
+as-is. If the related object has a different primary key in the destination
+database, loading the fixture doesn't update the stored object ID.
+
 .. note::
 
     You don't need to define both ``natural_key()`` and
