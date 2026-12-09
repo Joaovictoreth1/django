@@ -1834,6 +1834,10 @@ default templates used by the :class:`ModelAdmin` views:
     This uses the ``HttpRequest`` instance to filter the ``Car`` foreign key
     field to only display the cars owned by the ``User`` instance.
 
+    To choose a widget for a particular request, set ``kwargs["widget"]``
+    before calling ``super().formfield_for_foreignkey()``. The explicit widget
+    takes precedence over the widget this method would otherwise select.
+
     For more complex filters, you can use ``ModelForm.__init__()`` method to
     filter based on an ``instance`` of your model (see
     :ref:`fields-which-handle-relationships`). For example::
