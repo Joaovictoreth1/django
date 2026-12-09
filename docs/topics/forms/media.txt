@@ -256,20 +256,15 @@ Paths as strings
 
 String paths used to specify assets can be either relative or absolute. If a
 path starts with ``/``, ``http://`` or ``https://``, it will be
-interpreted as an absolute path, and left as-is. All other paths will
-be prepended with the value of the appropriate prefix. If the
-:mod:`django.contrib.staticfiles` app is installed, it will be used to serve
-assets.
+interpreted as an absolute path, and left as-is. For relative paths, Django
+uses the URL returned by the staticfiles storage if
+:mod:`django.contrib.staticfiles` is installed. Otherwise, Django prefixes
+relative paths with :setting:`STATIC_URL`. If :setting:`STATIC_URL` is unset
+and :mod:`django.contrib.staticfiles` is not installed, the URLs remain
+relative. Django does not fall back to :setting:`MEDIA_URL`.
 
-Whether or not you use :mod:`django.contrib.staticfiles`,  the
-:setting:`STATIC_URL` and :setting:`STATIC_ROOT` settings are required to
-render a complete web page.
-
-To find the appropriate prefix to use, Django will check if the
-:setting:`STATIC_URL` setting is not ``None`` and automatically fall back
-to using :setting:`MEDIA_URL`. For example, if the :setting:`MEDIA_URL` for
-your site was ``'https://uploads.example.com/'`` and :setting:`STATIC_URL`
-was ``None``:
+For example, without :mod:`django.contrib.staticfiles` or
+:setting:`STATIC_URL`:
 
 .. code-block:: pycon
 
@@ -285,7 +280,7 @@ was ``None``:
     >>> w = CalendarWidget()
     >>> print(w.media)
     <link href="/css/pretty.css" media="all" rel="stylesheet">
-    <script src="https://uploads.example.com/animations.js"></script>
+    <script src="animations.js"></script>
     <script src="https://othersite.com/actions.js"></script>
 
 But if :setting:`STATIC_URL` is ``'https://static.example.com/'``:
