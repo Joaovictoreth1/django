@@ -1,0 +1,55 @@
+=================
+How the ORM works
+=================
+
+This guide is for contributors working on Django's ORM. The classes and methods
+described here are implementation details unless documented as public APIs
+elsewhere. They may change without the usual deprecation process.
+
+From a queryset to a query
+==========================
+
+A :class:`~django.db.models.query.QuerySet` exposes operations on a model and
+holds the state needed to perform them. Its internal ``Query`` object, defined
+in ``django/db/models/sql/query.py``, represents the database query before it
+is compiled to SQL. For example, consider a ``Book`` model with a foreign key
+named ``author`` whose related model has a ``name`` field::
+
+    books = Book.objects.filter(author__name="Ada")
+
+``QuerySet.filter()`` creates a new queryset and adds a
+:class:`~django.db.models.Q` object to its query. It does not execute SQL.
+``Query.add_q()`` turns the condition into part of the query's ``WhereNode``
+tree. For ``author__name``, the query uses model metadata to find the relation
+and its target field, sets up the join to the author table, and builds an
+exact lookup on the name column.
+
+Join types depend on the enclosing condition. For example, with a nullable
+``author``, a condition such as
+``Q(author__name="Ada") | Q(title="Anonymous")`` must allow books without
+authors to match by title. An inner join would discard those rows before the
+database could evaluate the title condition. ``JoinPromoter`` combines the
+requirements of the individual conditions so the query can use a left outer
+join when needed.
+
+From a query to model instances
+===============================
+
+When the queryset is evaluated, for example by calling ``list(books)``, the
+default ``ModelIterable`` in ``django/db/models/query.py`` asks the query for a
+compiler for the selected database. ``Query.get_compiler()`` uses the database
+backend's operations to look up that compiler class.
+
+The default ``SQLCompiler`` in ``django/db/models/sql/compiler.py`` turns the
+query into SQL and a separate sequence of parameters. It uses the query's
+table aliases and joins for the ``FROM`` clause and compiles the condition
+tree for the ``WHERE`` clause. It executes the SQL through the database
+connection's cursor. Its ``results_iter()`` method applies any required
+database and field converters to the returned rows. ``ModelIterable`` then
+uses the selected fields to construct model instances with
+:meth:`Model.from_db() <django.db.models.Model.from_db>`.
+
+Not all queries return model instances. For example, ``values()`` uses a
+different iterable to produce dictionaries. Write queries use specialized
+compilers such as ``SQLInsertCompiler``, ``SQLUpdateCompiler``, and
+``SQLDeleteCompiler``.
