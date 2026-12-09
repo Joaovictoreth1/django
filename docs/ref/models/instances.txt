@@ -974,6 +974,11 @@ custom manager, or want to perform one-off custom filtering, both
 methods also accept optional keyword arguments, which should be in the
 format described in :ref:`Field lookups <field-lookups>`.
 
+These queries do not inherit :meth:`~django.db.models.query.QuerySet.only` or
+:meth:`~django.db.models.query.QuerySet.defer` from the queryset that loaded
+the current object. If the date field is deferred on that object, accessing
+it for the comparison requires an additional query.
+
 Note that in the case of identical date values, these methods will use the
 primary key as a tie-breaker. This guarantees that no records are skipped or
 duplicated. That also means you cannot use those methods on unsaved objects.
