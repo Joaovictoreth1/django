@@ -320,6 +320,13 @@ for the column. The extra index is necessary to correctly perform
 lookups that use the ``LIKE`` operator in their SQL, as is done with the
 ``contains`` and ``startswith`` lookup types.
 
+The maximum entry size of a PostgreSQL B-tree index is smaller than the
+maximum size of a ``text`` value. Consequently, a long
+:class:`~django.db.models.TextField` value that PostgreSQL can store without an
+index may cause an insert or update to fail when the field is indexed. This
+also applies to indexes that PostgreSQL creates for unique constraints,
+including constraints that span multiple fields.
+
 .. _PostgreSQL operator class: https://www.postgresql.org/docs/current/indexes-opclass.html
 
 Migration operation for adding extensions
