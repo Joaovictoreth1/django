@@ -156,6 +156,11 @@ Custom file upload handlers **must** define the following methods:
     If you raise a ``StopUpload`` or a ``SkipFile`` exception, the upload
     will abort or the file will be completely skipped.
 
+    With ``StopUpload(connection_reset=False)`` (the default), Django stops
+    parsing the upload but reads the rest of the request body. With
+    ``StopUpload(connection_reset=True)``, Django stops parsing without
+    reading the remaining request body.
+
 .. method:: FileUploadHandler.file_complete(file_size)
 
     Called when a file has finished uploading.
