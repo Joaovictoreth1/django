@@ -1432,6 +1432,11 @@ extensions you included (that no other code is relying on anyway). It is not
 a way to replace the ``Person`` (or any other) model everywhere with something
 of your own creation.
 
+Querying a proxy model does not change the target of an inherited
+:class:`~django.db.models.ForeignKey`. If the field points to ``Person``,
+it still returns a ``Person`` instance on the proxy, including when loaded
+with :meth:`~django.db.models.query.QuerySet.select_related`.
+
 Base class restrictions
 ~~~~~~~~~~~~~~~~~~~~~~~
 
