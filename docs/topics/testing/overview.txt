@@ -408,6 +408,25 @@ The :class:`~django.core.files.storage.InMemoryStorage` is a convenient way to
 prevent disk access for media files. All data is kept in memory, then it gets
 discarded after tests run.
 
+To use it for uploads that go through the default storage, override the
+``default`` alias in :setting:`STORAGES` for your test class::
+
+    from django.conf import settings
+    from django.test import TestCase, override_settings
+
+
+    @override_settings(
+        STORAGES={
+            **settings.STORAGES,
+            "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        }
+    )
+    class UploadTests(TestCase):
+        ...
+
+This does not change an explicitly supplied storage instance, such as one set
+on a :class:`~django.db.models.FileField` with its ``storage`` argument.
+
 Using ``setUpTestData`` to create test data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
