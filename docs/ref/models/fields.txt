@@ -826,6 +826,11 @@ exclusive. Any combination of these options will result in an error.
     instance, removing its time component. This is true for both storage and
     comparison.
 
+    In tests, if you need to control the current date for a field's callable
+    :attr:`~Field.default`, mock the application function that supplies the
+    date and return a real ``datetime.date`` instance. Replacing the
+    ``datetime.date`` class itself can interfere with Django's type checks.
+
 .. warning::
 
     On PostgreSQL and MySQL, arithmetic operations on a ``DateField`` with a
